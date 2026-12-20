@@ -299,9 +299,33 @@ def test_cards_js_revalidates_tampered_theme_tokens(gallery: Page) -> None:
     gallery.get_by_test_id("theme-toggle").click()
 
 
+def test_arguments_are_locked_until_the_tool_list_arrives(
+    page: Page, gallery_url: str, console_errors: list[str]
+) -> None:
+    # Regression: "Connected" used to appear before /api/tools resolved, so an edit made right after it
+    # was overwritten by the tool's defaults. Hold the tool list back to make that window deterministic.
+    held: list[Route] = []
+    page.route("**/api/tools", held.append)
+    page.goto(gallery_url)
+    args = page.get_by_test_id("tool-args")
+    page.wait_for_function("() => document.getElementById('server-meta').children.length > 0", timeout=TIMEOUT_MS)
+    assert len(held) == 1
+    expect(args).to_be_disabled()
+    expect(page.get_by_test_id("connection")).not_to_contain_text("Connected")
+    held[0].continue_()
+    expect(page.get_by_test_id("connection")).to_contain_text("Connected to mcp-views-gallery", timeout=TIMEOUT_MS)
+    expect(args).to_be_enabled()
+    expect(args).to_have_value(re.compile(r'"section": "all"'))
+    assert console_errors == [], "browser console errors:\n" + "\n".join(console_errors)
+
+
 def test_edited_arguments_survive_a_call(gallery: Page) -> None:
     expect(gallery.get_by_test_id("connection")).to_contain_text("Connected to mcp-views-gallery", timeout=TIMEOUT_MS)
+    expect(gallery.get_by_test_id("tool-select")).to_have_value("show_gallery")
     args = gallery.get_by_test_id("tool-args")
+    # Edit only after the host has filled the tool's defaults, or the edit could be overwritten.
+    expect(args).to_be_enabled()
+    expect(args).to_have_value(re.compile(r'"section": "all"'))
     args.fill('{"section": "diff"}')
     gallery.get_by_test_id("call-tool").click()
     frame = gallery.frame_locator("#view-frame")

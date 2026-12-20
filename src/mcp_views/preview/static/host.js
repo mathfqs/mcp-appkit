@@ -676,6 +676,7 @@
     if (!tool) {
       $("tool-description").textContent = "";
       clear($("tool-meta"));
+      $("tool-args").disabled = true;
       $("call-tool").disabled = true;
       return;
     }
@@ -690,6 +691,9 @@
       $("tool-args").value = JSON.stringify(defaultArgs(tool), null, 2);
       state.argsTool = tool.name;
     }
+    // The textarea stays disabled until a tool is selected, so nothing typed before the tool list
+    // arrives can be overwritten by that tool's defaults.
+    $("tool-args").disabled = false;
     var callable = tool.visibility.indexOf("model") >= 0;
     $("call-tool").disabled = !callable;
     $("call-tool").title = callable ? "" : "App-only tool: hidden from the model, so the host does not call it";
@@ -1007,8 +1011,6 @@
         pill.title = reload.watching.join("\n");
         setInterval(pollReload, RELOAD_POLL_MS);
       }
-      var serverName = info.server ? info.server.name + (info.server.version ? " " + info.server.version : "") : "server";
-      $("connection").textContent = "Connected to " + serverName + " via " + info.transport;
       setMeta($("server-meta"), [
         ["target", info.target],
         ["MCP version", info.protocolVersion],
@@ -1018,7 +1020,11 @@
         ["sandbox", info.sandboxOrigin],
         ["host", HOST_INFO.name + " " + HOST_INFO.version],
       ]);
-      return loadTools();
+      // "Connected" means ready: announce it only after the tool list (and its default arguments) is in place.
+      return loadTools().then(function () {
+        var serverName = info.server ? info.server.name + (info.server.version ? " " + info.server.version : "") : "server";
+        $("connection").textContent = "Connected to " + serverName + " via " + info.transport;
+      });
     })
     .catch(function (error) {
       $("connection").textContent = "Error: " + error.message;
