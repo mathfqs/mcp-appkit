@@ -6,6 +6,7 @@ No console errors are allowed in any test (enforced by the `gallery` fixture).
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,41 @@ def inspector_entry(page: Page, direction: str, method: str, kind: str, contains
     if contains:
         locator = locator.filter(has_text=contains)
     expect(locator.first).to_be_attached(timeout=TIMEOUT_MS)
+
+
+# Read in a single JS task, so the list and the label are seen at the same instant.
+INSPECTOR_STATE = """() => {
+  const items = Array.from(document.getElementById('message-log').children);
+  return {
+    total: items.length,
+    visible: items.filter(li => !li.hidden).length,
+    label: document.querySelector('[data-testid="inspector-count"]').textContent,
+  };
+}"""
+
+# Well above the View's resize debounce (50 ms) and the host's (150 ms).
+INSPECTOR_QUIET_MS = 750
+
+
+def settled_inspector_total(page: Page) -> int:
+    """Wait until the inspector log stops growing and its label agrees with it, then return the total.
+
+    Late events (a debounced `ui/notifications/size-changed`, for example) can arrive after the
+    tool result, so a single `count()` snapshot races with the "N events" label.
+    """
+    deadline = time.monotonic() + TIMEOUT_MS / 1000
+    last: dict[str, object] | None = None
+    since = time.monotonic()
+    while True:
+        state = page.evaluate(INSPECTOR_STATE)
+        now = time.monotonic()
+        if state != last:
+            last, since = state, now
+        elif state["label"] == f"{state['total']} events" and now - since >= INSPECTOR_QUIET_MS / 1000:
+            return int(state["total"])
+        if now > deadline:
+            raise AssertionError(f"inspector log did not settle: {state}")
+        page.wait_for_timeout(100)
 
 
 def test_gallery_renders_every_primitive_and_variant(gallery: Page) -> None:
@@ -161,15 +197,21 @@ def test_inspector_filters_expands_and_clears(gallery: Page) -> None:
     inspector_entry(gallery, "out", "ui/notifications/tool-result", "notification")
     inspector_entry(gallery, "rpc", "tools/call", "response")
     entries = gallery.locator("#message-log > li")
-    total = entries.count()
+    total = settled_inspector_total(gallery)
     assert total >= 8
+    expect(entries).to_have_count(total)
     expect(gallery.get_by_test_id("inspector-count")).to_have_text(f"{total} events")
 
     gallery.get_by_test_id("inspector-filter").fill("tool-result")
     visible = gallery.locator("#message-log > li:not([hidden])")
     expect(visible).to_have_count(1)
     expect(visible.first).to_have_attribute("data-method", "ui/notifications/tool-result")
-    expect(gallery.get_by_test_id("inspector-count")).to_have_text(re.compile(rf"^1 of {total} events$"))
+    expect(gallery.get_by_test_id("inspector-count")).to_have_text(re.compile(r"^1 of \d+ events$"))
+    # Label, list and filter read atomically: an event arriving after the settle point keeps them consistent.
+    state = gallery.evaluate(INSPECTOR_STATE)
+    assert state["visible"] == 1
+    assert state["total"] >= total
+    assert state["label"] == f"1 of {state['total']} events"
 
     gallery.get_by_test_id("inspector-filter").fill("")
     gallery.get_by_test_id("inspector-direction").select_option("rpc")
