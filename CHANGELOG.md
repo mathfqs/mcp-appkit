@@ -19,6 +19,15 @@ All notable changes to this project are documented here. The format follows
 - Gallery: the hero card has no empty banner; empty-image and missing-avatar states move to two
   compact "Empty states" cards; the brand `Theme` showcase uses navy, white and blue.
 - Screenshots in `docs/screenshots/` are regenerated.
+- Dark mode has one primary action style everywhere (default theme, card View, Metrics Explorer,
+  preview host): `#2563EB` with white text (5.17:1), darker on hover; no more white or mid-blue
+  primaries with dark text. Secondary and danger actions share a `#2A4365` hairline with a transparent
+  fill (`--app-control-border`), so a per-card `Theme` border or surface never restyles them.
+- Accent text in dark mode (info tone, avatar initials, hero eyebrow) is a lightened accent
+  (`--app-accent-ink`), at least 4.5:1 on its background; a `Theme` accent is lightened the same way.
+- Gallery: the brand `Theme` dark variant keeps the base `#2563EB` accent, and the urgent triage card
+  is set apart by a blue border instead of an ink accent, so all three cards share the same buttons.
+  The README examples and `theme-dark-custom.png` match.
 
 ## [0.2.0] - 2026-12-20
 

@@ -57,7 +57,7 @@
       }
       .status[data-tone="ok"] {
         background: var(--app-accent-soft);
-        color: var(--app-accent);
+        color: var(--app-accent-ink);
       }
       .status[data-tone="error"] {
         background: var(--app-danger-bg);
@@ -141,7 +141,7 @@
         min-width: 64px;
       }
       .chip {
-        border: 1px solid var(--app-border);
+        border: 1px solid var(--app-control-border);
         background: var(--app-bg);
         color: var(--app-text-muted);
         border-radius: 6px;
@@ -152,7 +152,7 @@
       .chip[aria-pressed="true"] {
         background: var(--app-accent-soft);
         border-color: var(--app-accent);
-        color: var(--app-accent);
+        color: var(--app-accent-ink);
       }
       .kpis {
         display: grid;
@@ -341,8 +341,8 @@
         gap: 8px;
       }
       .btn {
-        border: 1px solid var(--app-border);
-        background: var(--app-bg);
+        border: 1px solid var(--app-control-border);
+        background: transparent;
         color: var(--app-text);
         border-radius: var(--app-radius-sm);
         padding: 7px 14px;
@@ -350,10 +350,17 @@
         font-weight: 550;
         cursor: pointer;
       }
+      .btn:hover:not(:disabled) {
+        border-color: var(--app-text-muted);
+      }
       .btn.primary {
         background: var(--app-primary);
         border-color: var(--app-primary);
         color: var(--app-primary-text);
+      }
+      .btn.primary:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--app-primary), #000000 16%);
+        border-color: color-mix(in srgb, var(--app-primary), #000000 16%);
       }
       .btn:disabled {
         opacity: 0.5;

@@ -18,9 +18,14 @@
   --app-accent: var(--color-ring-primary, #2563eb);
   --app-accent-soft: var(--color-background-info, #eff4ff);
   --app-accent-contrast: #ffffff;
-  /* Primary actions: editorial ink by default; a Theme accent takes over (cards.js). */
+  /* Accent used as text or icon color (links, info tone, avatar initials). */
+  --app-accent-ink: var(--app-accent);
+  /* Primary actions: editorial ink in light mode, a crisp blue with white text in dark mode;
+     a Theme accent takes over (cards.js). */
   --app-primary: #0b1628;
   --app-primary-text: #ffffff;
+  /* Hairline of secondary controls (buttons, ghost actions), shared by every card on a screen. */
+  --app-control-border: var(--color-border-primary, #e2e8f0);
   --app-danger: var(--color-text-danger, #b42318);
   --app-danger-bg: var(--color-background-danger, #fef3f2);
   --app-warning: var(--color-text-warning, #b54708);
@@ -43,9 +48,13 @@
   --app-border: var(--color-border-primary, #1e3352);
   --app-accent: var(--color-ring-primary, #3b82f6);
   --app-accent-soft: var(--color-background-info, #12284a);
-  --app-accent-contrast: #071324;
-  --app-primary: #f8fafc;
-  --app-primary-text: #0b1628;
+  --app-accent-contrast: #ffffff;
+  /* Lightened accent for text on dark surfaces: at least 4.5:1 on the accent-soft background. */
+  --app-accent-ink: color-mix(in srgb, var(--app-accent) 45%, #ffffff);
+  /* #2563eb with white text is 5.17:1 (WCAG AA); never dark text on a mid blue. */
+  --app-primary: #2563eb;
+  --app-primary-text: #ffffff;
+  --app-control-border: #2a4365;
   --app-danger: var(--color-text-danger, #f09090);
   --app-danger-bg: var(--color-background-danger, #2a1a28);
   --app-warning: var(--color-text-warning, #e3b65f);
@@ -66,9 +75,11 @@
     --app-border: #1e3352;
     --app-accent: #3b82f6;
     --app-accent-soft: #12284a;
-    --app-accent-contrast: #071324;
-    --app-primary: #f8fafc;
-    --app-primary-text: #0b1628;
+    --app-accent-contrast: #ffffff;
+    --app-accent-ink: color-mix(in srgb, #3b82f6 45%, #ffffff);
+    --app-primary: #2563eb;
+    --app-primary-text: #ffffff;
+    --app-control-border: #2a4365;
   }
 }
 

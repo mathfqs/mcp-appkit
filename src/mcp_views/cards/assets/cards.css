@@ -10,15 +10,32 @@
   --mv-success-bg: var(--color-background-success, #ecfdf3);
   --mv-neutral-bg: var(--app-surface-2);
   --mv-card-bg: var(--app-bg);
+  /* Share of the accent in its text color (the rest is white): 100% in light mode. */
+  --mv-accent-ink-share: 100%;
+  /* Primary hover: a slight fade in light mode, a darker shade in dark mode (white text stays readable). */
+  --mv-primary-hover-shade: 0%;
+  --mv-primary-hover-opacity: 0.9;
+  --mv-danger-border: var(--app-danger);
+  --mv-danger-fill: var(--app-danger-bg);
 }
 
 :root[data-theme="dark"] {
   --mv-success-bg: var(--color-background-success, #0f2a26);
+  --mv-accent-ink-share: 45%;
+  --mv-primary-hover-shade: 16%;
+  --mv-primary-hover-opacity: 1;
+  --mv-danger-border: var(--app-control-border);
+  --mv-danger-fill: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --mv-success-bg: #0f2a26;
+    --mv-accent-ink-share: 45%;
+    --mv-primary-hover-shade: 16%;
+    --mv-primary-hover-opacity: 1;
+    --mv-danger-border: var(--app-control-border);
+    --mv-danger-fill: transparent;
   }
 }
 
@@ -43,6 +60,8 @@ body {
 .mv-themed {
   --mv-card-bg: var(--app-bg);
   --mv-neutral-bg: var(--app-surface-2);
+  /* In dark mode a Theme accent is lightened for text (info tone, avatar initials) to keep 4.5:1. */
+  --app-accent-ink: color-mix(in srgb, var(--app-accent) var(--mv-accent-ink-share), #ffffff);
   color: var(--app-text);
   font-family: var(--app-font);
 }
@@ -55,7 +74,7 @@ body {
 }
 
 .mv-tone-info {
-  --mv-tone: var(--app-accent);
+  --mv-tone: var(--app-accent-ink);
   --mv-tone-bg: var(--app-accent-soft);
 }
 
@@ -177,7 +196,7 @@ body {
 }
 
 .mv-variant-hero .mv-card-eyebrow {
-  color: var(--app-accent);
+  color: var(--app-accent-ink);
 }
 
 .mv-variant-hero .mv-card-title {
@@ -251,7 +270,7 @@ body {
   overflow: hidden;
   border-radius: 50%;
   background: var(--app-accent-soft);
-  color: var(--app-accent);
+  color: var(--app-accent-ink);
   font-weight: 650;
 }
 
@@ -398,7 +417,7 @@ body {
   margin-top: 2px;
   padding: 0 6px;
   font-size: 11px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--app-control-border);
   border-radius: var(--app-radius-sm);
   background: var(--app-surface);
   color: var(--app-text-muted);
@@ -641,14 +660,19 @@ ol.mv-list .mv-list-title::before {
   gap: 8px;
 }
 
+/*
+ * One hierarchy in both modes: a filled primary, then hairline secondary and danger actions.
+ * Secondary actions use the shared control hairline and a transparent fill, so a per-card Theme
+ * (border, surface) never changes how the same action looks from one card to the next.
+ */
 .mv-action {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 7px 14px;
   border-radius: var(--app-radius-sm);
-  border: 1px solid var(--app-border);
-  background: var(--mv-card-bg);
+  border: 1px solid var(--app-control-border);
+  background: transparent;
   color: var(--app-text);
   font-size: 13px;
   font-weight: 550;
@@ -668,14 +692,19 @@ ol.mv-list .mv-list-title::before {
 }
 
 .mv-action-primary:hover {
-  border-color: var(--app-primary);
-  opacity: 0.9;
+  background: color-mix(in srgb, var(--app-primary), #000000 var(--mv-primary-hover-shade));
+  border-color: color-mix(in srgb, var(--app-primary), #000000 var(--mv-primary-hover-shade));
+  opacity: var(--mv-primary-hover-opacity);
 }
 
 .mv-action-danger {
   color: var(--app-danger);
+  border-color: var(--mv-danger-border);
+  background: var(--mv-danger-fill);
+}
+
+.mv-action-danger:hover {
   border-color: var(--app-danger);
-  background: var(--app-danger-bg);
 }
 
 .mv-action:disabled {
@@ -763,7 +792,7 @@ ol.mv-list .mv-list-title::before {
   width: 28px;
   height: 28px;
   border-radius: var(--app-radius-sm);
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--app-control-border);
   background: var(--app-surface);
   color: var(--app-text);
   font-size: 16px;

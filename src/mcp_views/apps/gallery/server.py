@@ -62,19 +62,19 @@ BRAND_THEME = Theme(
     radius="8px",
     font_family='Inter, "Segoe UI", system-ui, sans-serif',
     light=Theme(surface="#FFFFFF", surface_muted="#F5F8FC", text="#0B1628", border="#D9E1EC"),
-    dark=Theme(
-        accent="#3B82F6",
-        accent_text="#071324",
-        surface="#0B1628",
-        surface_muted="#112036",
-        text="#F8FAFC",
-        border="#1E3352",
-    ),
+    dark=Theme(surface="#0B1628", surface_muted="#112036", text="#F8FAFC", border="#1E3352"),
 )
-"""A brand theme: tokens only, with light and dark variants. Unset tokens follow the host."""
+"""A brand theme: tokens only, with light and dark variants. Unset tokens follow the host.
 
-URGENT_THEME = Theme(accent="#0B1628", accent_text="#FFFFFF", dark=Theme(accent="#F8FAFC", accent_text="#0B1628"))
-"""A per-view override: an ink accent sets the urgent card apart, everything else inherits the brand theme."""
+The dark variant keeps the base accent: primary buttons are #2563EB with white text (5.17:1) in
+both modes, the same as the default dark theme.
+"""
+
+URGENT_THEME = Theme(border="#2563EB")
+"""A per-view override: a crisp blue border sets the urgent card apart.
+
+It leaves the accent alone, so its buttons match the sibling cards; everything else inherits the brand theme.
+"""
 
 _ISSUES: tuple[tuple[str, str, str, Literal["ok", "info", "warning", "error", "pending"], str, str], ...] = (
     ("1042", "Checkout fails on saved cards", "Payments", "error", "Urgent", "Reported 14 times today"),

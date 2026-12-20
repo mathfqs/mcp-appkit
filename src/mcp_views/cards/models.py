@@ -132,8 +132,12 @@ class Theme(_Model):
             accent="#2563EB",
             radius="12px",
             font_family="Inter, system-ui, sans-serif",
-            dark=Theme(accent="#60A5FA", surface="#0F172A", text="#E2E8F0"),
+            dark=Theme(surface="#0F172A", text="#E2E8F0"),
         )
+
+    In dark mode primary buttons use white text by default: keep the accent dark enough for it
+    (#2563EB gives 5.17:1), or set `accent_text`. Accent text (info tone, avatar initials) is
+    lightened automatically in dark mode.
     """
 
     COLOR_TOKENS: ClassVar[tuple[str, ...]] = ("accent", "accent_text", "surface", "surface_muted", "text", "border")
@@ -144,7 +148,9 @@ class Theme(_Model):
     surface: str | None = PydanticField(default=None, description="Card background.")
     surface_muted: str | None = PydanticField(default=None, description="Secondary backgrounds (tables, chips).")
     text: str | None = PydanticField(default=None, description="Primary text color.")
-    border: str | None = PydanticField(default=None, description="Borders and dividers.")
+    border: str | None = PydanticField(
+        default=None, description="Card borders and dividers; actions keep the shared control hairline."
+    )
     radius: str | None = PydanticField(default=None, description="Corner radius, `px` or `rem`.")
     font_family: str | None = PydanticField(default=None, description="Comma-separated font names.")
     light: Theme | None = PydanticField(default=None, description="Overrides used when the host theme is light.")

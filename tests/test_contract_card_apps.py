@@ -97,7 +97,10 @@ async def test_gallery_contract(mode: str) -> None:
     assert brand is not None
     assert brand["theme"]["accent"] == "#2563EB"
     assert brand["theme"]["dark"]["surface"] == "#0B1628"
-    assert '"theme": {"accent": "#0B1628"' in json.dumps(brand["view"])
+    # Dark mode keeps the base accent (#2563EB, white text); the urgent override sets only a border.
+    assert {"accent", "accent_text"}.isdisjoint(brand["theme"]["dark"])
+    assert '"theme": {"border": "#2563EB"}' in json.dumps(brand["view"])
+    assert '"accent": "#0B1628"' not in json.dumps(brand["view"])
     assert "#2563EB" not in text_of(results[4])
     triaged = results[5].structured_content
     assert triaged is not None
