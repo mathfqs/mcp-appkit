@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Metrics Explorer</title>
+    <!-- theme -->
+    <style>
+      body {
+        background: var(--app-bg);
+      }
+      .app {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 16px;
+        max-width: 1100px;
+        margin: 0 auto;
+        transition: opacity 120ms ease;
+      }
+      .app.is-busy .kpis,
+      .app.is-busy .grid {
+        opacity: 0.6;
+      }
+      .header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .subtitle {
+        margin: 2px 0 0;
+        color: var(--app-text-muted);
+        font-size: 13px;
+      }
+      .status {
+        flex: none;
+        font-size: 12px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--app-surface-2);
+        color: var(--app-text-muted);
+        white-space: nowrap;
+      }
+      .status[data-tone="ok"] {
+        background: var(--app-accent-soft);
+        color: var(--app-accent);
+      }
+      .status[data-tone="error"] {
+        background: var(--app-danger-bg);
+        color: var(--app-danger);
+      }
+      .status[data-tone="warn"] {
+        background: var(--app-warning-bg);
+        color: var(--app-warning);
+      }
+      .banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        border-radius: var(--app-radius);
+        padding: 10px 12px;
+        font-size: 13px;
+        border: 1px solid var(--app-border);
+        background: var(--app-surface);
+      }
+      .banner[hidden] {
+        display: none;
+      }
+      .banner[data-kind="error"] {
+        background: var(--app-danger-bg);
+        color: var(--app-danger);
+        border-color: transparent;
+      }
+      .banner[data-kind="cancelled"] {
+        background: var(--app-warning-bg);
+        color: var(--app-warning);
+        border-color: transparent;
+      }
+      .banner button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: inherit;
+        font-size: 16px;
+        line-height: 1;
+        padding: 0 2px;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px 12px;
+        padding: 12px;
+        background: var(--app-surface);
+        border: 1px solid var(--app-border);
+        border-radius: var(--app-radius);
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        font-size: 12px;
+        color: var(--app-text-muted);
+      }
+      .field select,
+      .field input {
+        width: 100%;
+        min-width: 0;
+        padding: 6px 8px;
+        border-radius: var(--app-radius-sm);
+        border: 1px solid var(--app-border);
+        background: var(--app-bg);
+        color: var(--app-text);
+        font-size: 13px;
+      }
+      .chip-row {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .chip-row .chip-label {
+        font-size: 12px;
+        color: var(--app-text-muted);
+        min-width: 64px;
+      }
+      .chip {
+        border: 1px solid var(--app-border);
+        background: var(--app-bg);
+        color: var(--app-text-muted);
+        border-radius: 999px;
+        padding: 3px 11px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .chip[aria-pressed="true"] {
+        background: var(--app-accent-soft);
+        border-color: var(--app-accent);
+        color: var(--app-accent);
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kpi,
+      .card {
+        background: var(--app-surface);
+        border: 1px solid var(--app-border);
+        border-radius: var(--app-radius);
+        box-shadow: var(--app-shadow);
+      }
+      .kpi {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .kpi-label {
+        font-size: 12px;
+        color: var(--app-text-muted);
+      }
+      .kpi-value {
+        font-size: 20px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .kpi-sub {
+        font-size: 12px;
+        color: var(--app-text-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        gap: 10px;
+      }
+      .card {
+        padding: 12px;
+        min-width: 0;
+      }
+      .card-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .card-note {
+        font-size: 12px;
+        color: var(--app-text-muted);
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .bar {
+        fill: var(--app-accent);
+        opacity: 0.85;
+        cursor: pointer;
+      }
+      .bar.is-selected,
+      .bar:hover {
+        opacity: 1;
+      }
+      .bar-track {
+        fill: var(--app-surface-2);
+      }
+      .svg-label {
+        fill: var(--app-text);
+        font-size: 12px;
+      }
+      .svg-muted {
+        fill: var(--app-text-muted);
+        font-size: 11px;
+      }
+      .line {
+        fill: none;
+        stroke: var(--app-accent);
+        stroke-width: 1.6;
+        stroke-linejoin: round;
+      }
+      .area {
+        fill: var(--app-accent);
+        opacity: 0.12;
+      }
+      .grid-line {
+        stroke: var(--app-border);
+        stroke-width: 1;
+      }
+      .peak {
+        fill: var(--app-accent);
+        stroke: var(--app-bg);
+        stroke-width: 2;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      th {
+        text-align: left;
+        font-weight: 600;
+        border-bottom: 1px solid var(--app-border);
+        padding: 0;
+      }
+      th.num,
+      td.num {
+        text-align: right;
+        white-space: nowrap;
+      }
+      th button {
+        width: 100%;
+        background: none;
+        border: none;
+        padding: 6px 8px;
+        font-weight: 600;
+        font-size: 12px;
+        color: var(--app-text-muted);
+        text-align: inherit;
+        cursor: pointer;
+      }
+      th[aria-sort="ascending"] button::after {
+        content: " \2191";
+      }
+      th[aria-sort="descending"] button::after {
+        content: " \2193";
+      }
+      td {
+        padding: 7px 8px;
+        border-bottom: 1px solid var(--app-border);
+      }
+      tbody tr {
+        cursor: pointer;
+      }
+      tbody tr:hover,
+      tbody tr:focus-visible {
+        background: var(--app-surface-2);
+      }
+      tbody tr.is-selected {
+        background: var(--app-accent-soft);
+      }
+      .share-bar {
+        display: inline-block;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--app-accent);
+        opacity: 0.5;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+      .detail[hidden] {
+        display: none;
+      }
+      .detail-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--app-text-muted);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn {
+        border: 1px solid var(--app-border);
+        background: var(--app-surface);
+        color: var(--app-text);
+        border-radius: var(--app-radius-sm);
+        padding: 7px 12px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .btn.primary {
+        background: var(--app-accent);
+        border-color: var(--app-accent);
+        color: var(--app-accent-contrast);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .action-status {
+        font-size: 12px;
+        color: var(--app-text-muted);
+      }
+      .empty {
+        color: var(--app-text-muted);
+        font-size: 13px;
+        padding: 16px 0;
+        text-align: center;
+      }
+      [data-layout="compact"] .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      [data-layout="compact"] .kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      [data-layout="compact"] .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .table-card {
+        overflow-x: auto;
+      }
+      @media (max-width: 760px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 560px) {
+        .filters,
+        .kpis {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" id="app" aria-busy="false">
+      <header class="header">
+        <div>
+          <h1>Metrics Explorer</h1>
+          <p class="subtitle" id="subtitle" data-testid="subtitle">Waiting for the host...</p>
+        </div>
+        <span class="status" id="status" data-testid="status" role="status">Connecting</span>
+      </header>
+
+      <div class="banner" id="banner" data-testid="banner" hidden>
+        <span id="banner-text"></span>
+        <button type="button" id="banner-close" aria-label="Dismiss">&times;</button>
+      </div>
+
+      <section class="filters" aria-label="Filters" data-testid="filters">
+        <label class="field">Dataset<select id="f-dataset" data-testid="filter-dataset"></select></label>
+        <label class="field">Group by<select id="f-group-by" data-testid="filter-group-by"></select></label>
+        <label class="field">Metric<select id="f-metric" data-testid="filter-metric"></select></label>
+        <label class="field">From<input type="date" id="f-date-from" data-testid="filter-date-from" /></label>
+        <label class="field">To<input type="date" id="f-date-to" data-testid="filter-date-to" /></label>
+        <div class="chip-row" role="group" aria-label="Regions" id="f-regions" data-testid="filter-regions"></div>
+        <div class="chip-row" role="group" aria-label="Channels" id="f-channels" data-testid="filter-channels"></div>
+      </section>
+
+      <section class="kpis" aria-label="Key figures">
+        <article class="kpi">
+          <span class="kpi-label">Total</span>
+          <span class="kpi-value" id="kpi-total" data-testid="kpi-total">-</span>
+          <span class="kpi-sub" id="kpi-total-sub"></span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Daily average</span>
+          <span class="kpi-value" id="kpi-average" data-testid="kpi-average">-</span>
+          <span class="kpi-sub" id="kpi-average-sub"></span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Records</span>
+          <span class="kpi-value" id="kpi-records" data-testid="kpi-records">-</span>
+          <span class="kpi-sub" id="kpi-records-sub"></span>
+        </article>
+        <article class="kpi">
+          <span class="kpi-label">Top group</span>
+          <span class="kpi-value" id="kpi-top" data-testid="kpi-top">-</span>
+          <span class="kpi-sub" id="kpi-top-sub"></span>
+        </article>
+      </section>
+
+      <section class="grid">
+        <div class="card">
+          <div class="card-head">
+            <h2 id="chart-title">By group</h2>
+            <span class="card-note">Click a bar or row for detail</span>
+          </div>
+          <div id="bar-chart" data-testid="bar-chart"><p class="empty">No data yet.</p></div>
+        </div>
+        <div class="card table-card">
+          <table data-testid="table" aria-describedby="chart-title">
+            <thead>
+              <tr>
+                <th scope="col" data-sort="label"><button type="button">Group</button></th>
+                <th scope="col" class="num" data-sort="value"><button type="button">Value</button></th>
+                <th scope="col" class="num" data-sort="share"><button type="button">Share</button></th>
+                <th scope="col" class="num" data-sort="records"><button type="button">Records</button></th>
+              </tr>
+            </thead>
+            <tbody id="rows" data-testid="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card detail" id="detail" data-testid="detail" hidden aria-live="polite">
+        <div class="card-head">
+          <h2 id="detail-title">Detail</h2>
+          <button type="button" class="btn" id="detail-close">Close</button>
+        </div>
+        <div id="detail-chart" data-testid="detail-chart"></div>
+        <div class="detail-stats" id="detail-stats"></div>
+      </section>
+
+      <footer class="actions">
+        <button type="button" class="btn primary" id="send-context" data-testid="send-context" disabled>
+          Send selection to model
+        </button>
+        <button type="button" class="btn" id="ask" data-testid="ask" disabled>Ask about this</button>
+        <span class="action-status" id="action-status" data-testid="action-status" role="status"></span>
+      </footer>
+    </main>
+
+    <!-- bridge -->
+    <script>
+      (function () {
+        "use strict";
+
+        var SVG_NS = "http://www.w3.org/2000/svg";
+        var bridge = window.McpAppBridge;
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+
+        var state = {
+          explorer: null,
+          sort: { key: null, dir: "desc" },
+          selectedKey: null,
+          detail: null,
+          querySeq: 0,
+          detailSeq: 0,
+        };
+
+        // ------------------------------------------------------------ helpers (DOM only, no innerHTML)
+
+        function el(tag, attrs, text) {
+          var node = document.createElement(tag);
+          setAttrs(node, attrs);
+          if (text !== undefined && text !== null) {
+            node.textContent = String(text);
+          }
+          return node;
+        }
+
+        function svgEl(tag, attrs, text) {
+          var node = document.createElementNS(SVG_NS, tag);
+          setAttrs(node, attrs);
+          if (text !== undefined && text !== null) {
+            node.textContent = String(text);
+          }
+          return node;
+        }
+
+        function setAttrs(node, attrs) {
+          if (!attrs) {
+            return;
+          }
+          Object.keys(attrs).forEach(function (name) {
+            if (attrs[name] !== undefined && attrs[name] !== null) {
+              node.setAttribute(name, String(attrs[name]));
+            }
+          });
+        }
+
+        function clear(node) {
+          while (node.firstChild) {
+            node.removeChild(node.firstChild);
+          }
+        }
+
+        function chartWidth(container) {
+          // Match the viewBox to real pixels so SVG text keeps its CSS size at any width.
+          return Math.max(280, Math.round(container.clientWidth || 560));
+        }
+
+        function formatValue(value, unit, compact) {
+          var number = Number(value) || 0;
+          if (unit === "currency") {
+            return new Intl.NumberFormat("en-US", {
+              style: "currency",
+              currency: "USD",
+              notation: compact ? "compact" : "standard",
+              maximumFractionDigits: compact ? 2 : 0,
+            }).format(number);
+          }
+          return new Intl.NumberFormat("en-US", {
+            notation: compact ? "compact" : "standard",
+            maximumFractionDigits: compact ? 1 : 0,
+          }).format(number);
+        }
+
+        function formatShare(share) {
+          return (Number(share || 0) * 100).toFixed(1) + "%";
+        }
+
+        function textOf(result) {
+          var parts = (result && Array.isArray(result.content) ? result.content : [])
+            .filter(function (item) {
+              return item && item.type === "text" && typeof item.text === "string";
+            })
+            .map(function (item) {
+              return item.text;
+            });
+          return parts.join("\n");
+        }
+
+        function setStatus(text, tone) {
+          var node = $("status");
+          node.textContent = text;
+          node.setAttribute("data-tone", tone || "");
+        }
+
+        function showBanner(kind, text) {
+          var banner = $("banner");
+          banner.setAttribute("data-kind", kind);
+          banner.setAttribute("role", kind === "error" ? "alert" : "status");
+          $("banner-text").textContent = text;
+          banner.hidden = false;
+        }
+
+        function hideBanner() {
+          $("banner").hidden = true;
+        }
+
+        function setBusy(busy) {
+          $("app").classList.toggle("is-busy", busy);
+          $("app").setAttribute("aria-busy", busy ? "true" : "false");
+        }
+
+        function setActionStatus(text) {
+          $("action-status").textContent = text;
+        }
+
+        function currentDatasetOption() {
+          var explorer = state.explorer;
+          if (!explorer) {
+            return null;
+          }
+          var id = $("f-dataset").value;
+          return (
+            explorer.options.datasets.find(function (d) {
+              return d.id === id;
+            }) || null
+          );
+        }
+
+        // ------------------------------------------------------------ filters
+
+        function fillSelect(select, options, value) {
+          clear(select);
+          options.forEach(function (option) {
+            var node = el("option", { value: option.id }, option.label);
+            if (option.id === value) {
+              node.selected = true;
+            }
+            select.appendChild(node);
+          });
+        }
+
+        function fillChips(container, label, values, selected) {
+          clear(container);
+          container.appendChild(el("span", { class: "chip-label" }, label));
+          values.forEach(function (value) {
+            var chip = el(
+              "button",
+              {
+                type: "button",
+                class: "chip",
+                "data-value": value,
+                "aria-pressed": selected.indexOf(value) >= 0 ? "true" : "false",
+              },
+              value
+            );
+            container.appendChild(chip);
+          });
+        }
+
+        function pressedValues(container) {
+          return Array.prototype.slice
+            .call(container.querySelectorAll('.chip[aria-pressed="true"]'))
+            .map(function (chip) {
+              return chip.getAttribute("data-value");
+            });
+        }
+
+        function renderFilters(explorer) {
+          var f = explorer.filters;
+          var o = explorer.options;
+          fillSelect($("f-dataset"), o.datasets, f.dataset);
+          fillSelect($("f-group-by"), o.group_by, f.group_by);
+          fillSelect($("f-metric"), o.metrics, f.metric);
+          var from = $("f-date-from");
+          var to = $("f-date-to");
+          [from, to].forEach(function (input) {
+            input.min = o.date_min;
+            input.max = o.date_max;
+          });
+          from.value = f.date_from;
+          to.value = f.date_to;
+          fillChips($("f-regions"), "Regions", o.regions, f.regions);
+          fillChips($("f-channels"), "Channels", o.channels, f.channels);
+        }
+
+        function filtersFromControls() {
+          var dataset = currentDatasetOption();
+          var explorer = state.explorer;
+          var datasetChanged = dataset && explorer && dataset.id !== explorer.filters.dataset;
+          var metric = $("f-metric").value;
+          var channels = pressedValues($("f-channels"));
+          if (datasetChanged) {
+            metric = dataset.metrics[0].id;
+            channels = dataset.channels.slice();
+          }
+          return {
+            dataset: $("f-dataset").value,
+            group_by: $("f-group-by").value,
+            metric: metric,
+            regions: pressedValues($("f-regions")),
+            channels: channels,
+            date_from: $("f-date-from").value || null,
+            date_to: $("f-date-to").value || null,
+          };
+        }
+
+        function onChipClick(event) {
+          var chip = event.target.closest(".chip");
+          if (!chip) {
+            return;
+          }
+          var pressed = chip.getAttribute("aria-pressed") === "true";
+          if (pressed && pressedValues(chip.parentNode).length === 1) {
+            setActionStatus("Keep at least one value selected.");
+            return;
+          }
+          chip.setAttribute("aria-pressed", pressed ? "false" : "true");
+          runQuery();
+        }
+
+        // ------------------------------------------------------------ rendering
+
+        function renderKpis(explorer) {
+          var t = explorer.totals;
+          var unit = explorer.unit;
+          $("kpi-total").textContent = formatValue(t.total, unit, true);
+          $("kpi-total").title = formatValue(t.total, unit, false);
+          $("kpi-total-sub").textContent = explorer.metric_label + ", " + t.days + " days";
+          $("kpi-average").textContent = formatValue(t.daily_average, unit, true);
+          $("kpi-average-sub").textContent = "per day";
+          $("kpi-records").textContent = formatValue(t.records, "count", false);
+          $("kpi-records-sub").textContent = t.groups + " groups";
+          $("kpi-top").textContent = t.top_label || "-";
+          $("kpi-top-sub").textContent = t.top_label ? formatShare(t.top_share) + " of total" : "";
+        }
+
+        function renderBarChart(explorer) {
+          var container = $("bar-chart");
+          clear(container);
+          var rows = explorer.rows;
+          if (!rows.length) {
+            container.appendChild(el("p", { class: "empty" }, "No data for these filters."));
+            return;
+          }
+          var width = chartWidth(container);
+          var rowHeight = 26;
+          var labelWidth = 84;
+          var valueWidth = 64;
+          var barMax = width - labelWidth - valueWidth;
+          var height = rows.length * rowHeight;
+          var max = Math.max.apply(
+            null,
+            rows.map(function (row) {
+              return row.value;
+            })
+          );
+          var svg = svgEl("svg", {
+            viewBox: "0 0 " + width + " " + height,
+            role: "img",
+            "aria-label": explorer.metric_label + " by " + explorer.group_by_label,
+            "data-testid": "bar-chart-svg",
+          });
+          rows.forEach(function (row, index) {
+            var y = index * rowHeight;
+            var barWidth = max > 0 ? Math.max(2, (row.value / max) * barMax) : 2;
+            var group = svgEl("g", { "data-key": row.key });
+            group.appendChild(svgEl("title", null, row.label + ": " + formatValue(row.value, explorer.unit, false)));
+            group.appendChild(
+              svgEl("text", { x: 0, y: y + rowHeight / 2 + 4, class: "svg-label" }, row.label)
+            );
+            group.appendChild(
+              svgEl("rect", { x: labelWidth, y: y + 5, width: barMax, height: rowHeight - 10, rx: 4, class: "bar-track" })
+            );
+            group.appendChild(
+              svgEl("rect", {
+                x: labelWidth,
+                y: y + 5,
+                width: barWidth.toFixed(1),
+                height: rowHeight - 10,
+                rx: 4,
+                class: "bar" + (row.key === state.selectedKey ? " is-selected" : ""),
+                "data-key": row.key,
+              })
+            );
+            group.appendChild(
+              svgEl(
+                "text",
+                { x: width, y: y + rowHeight / 2 + 4, "text-anchor": "end", class: "svg-muted" },
+                formatValue(row.value, explorer.unit, true)
+              )
+            );
+            group.addEventListener("click", function () {
+              selectRow(row.key);
+            });
+            svg.appendChild(group);
+          });
+          container.appendChild(svg);
+        }
+
+        function sortedRows(explorer) {
+          var rows = explorer.rows.slice();
+          var key = state.sort.key;
+          if (!key) {
+            return rows;
+          }
+          var dir = state.sort.dir === "asc" ? 1 : -1;
+          rows.sort(function (a, b) {
+            var x = a[key];
+            var y = b[key];
+            if (typeof x === "string") {
+              return dir * x.localeCompare(y);
+            }
+            return dir * (x - y);
+          });
+          return rows;
+        }
+
+        function renderTable(explorer) {
+          var body = $("rows");
+          clear(body);
+          document.querySelectorAll("th[data-sort]").forEach(function (th) {
+            var key = th.getAttribute("data-sort");
+            if (key === state.sort.key) {
+              th.setAttribute("aria-sort", state.sort.dir === "asc" ? "ascending" : "descending");
+            } else {
+              th.removeAttribute("aria-sort");
+            }
+          });
+          var maxShare = Math.max.apply(
+            null,
+            explorer.rows
+              .map(function (row) {
+                return row.share;
+              })
+              .concat([0.0001])
+          );
+          sortedRows(explorer).forEach(function (row) {
+            var tr = el("tr", {
+              tabindex: "0",
+              "data-key": row.key,
+              "data-testid": "row",
+              "aria-selected": row.key === state.selectedKey ? "true" : "false",
+              class: row.key === state.selectedKey ? "is-selected" : "",
+            });
+            tr.appendChild(el("td", null, row.label));
+            tr.appendChild(el("td", { class: "num" }, formatValue(row.value, explorer.unit, false)));
+            var share = el("td", { class: "num" });
+            var bar = el("span", { class: "share-bar" });
+            bar.style.width = Math.round((row.share / maxShare) * 40) + "px";
+            share.appendChild(bar);
+            share.appendChild(document.createTextNode(formatShare(row.share)));
+            tr.appendChild(share);
+            tr.appendChild(el("td", { class: "num" }, formatValue(row.records, "count", false)));
+            tr.addEventListener("click", function () {
+              selectRow(row.key);
+            });
+            tr.addEventListener("keydown", function (event) {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                selectRow(row.key);
+              }
+            });
+            body.appendChild(tr);
+          });
+        }
+
+        function renderExplorer(explorer) {
+          state.explorer = explorer;
+          var f = explorer.filters;
+          $("subtitle").textContent =
+            explorer.dataset_label +
+            " - " +
+            explorer.metric_label +
+            " by " +
+            explorer.group_by_label.toLowerCase() +
+            ", " +
+            f.date_from +
+            " to " +
+            f.date_to;
+          $("chart-title").textContent = explorer.metric_label + " by " + explorer.group_by_label.toLowerCase();
+          renderFilters(explorer);
+          renderKpis(explorer);
+          renderBarChart(explorer);
+          renderTable(explorer);
+          $("send-context").disabled = false;
+          $("ask").disabled = false;
+          var stillThere = explorer.rows.some(function (row) {
+            return row.key === state.selectedKey;
+          });
+          if (state.selectedKey && stillThere) {
+            loadDetail(state.selectedKey);
+          } else {
+            closeDetail();
+          }
+        }
+
+        // ------------------------------------------------------------ detail
+
+        function closeDetail() {
+          state.selectedKey = null;
+          state.detail = null;
+          state.detailSeq++;
+          $("detail").hidden = true;
+          clear($("detail-chart"));
+          clear($("detail-stats"));
+          document.querySelectorAll("#rows tr.is-selected").forEach(function (tr) {
+            tr.classList.remove("is-selected");
+            tr.setAttribute("aria-selected", "false");
+          });
+          document.querySelectorAll(".bar.is-selected").forEach(function (bar) {
+            bar.classList.remove("is-selected");
+          });
+        }
+
+        function selectRow(key) {
+          state.selectedKey = key;
+          document.querySelectorAll("#rows tr").forEach(function (tr) {
+            var selected = tr.getAttribute("data-key") === key;
+            tr.classList.toggle("is-selected", selected);
+            tr.setAttribute("aria-selected", selected ? "true" : "false");
+          });
+          document.querySelectorAll(".bar[data-key]").forEach(function (bar) {
+            bar.classList.toggle("is-selected", bar.getAttribute("data-key") === key);
+          });
+          loadDetail(key);
+        }
+
+        function loadDetail(key) {
+          var explorer = state.explorer;
+          if (!explorer) {
+            return;
+          }
+          var seq = ++state.detailSeq;
+          var detail = $("detail");
+          detail.hidden = false;
+          $("detail-title").textContent = "Loading detail...";
+          var args = Object.assign({}, explorer.filters, { key: key });
+          bridge
+            .callServerTool("get_metric_detail", args)
+            .then(function (result) {
+              if (seq !== state.detailSeq) {
+                return;
+              }
+              if (!result || result.isError) {
+                $("detail-title").textContent = "Detail unavailable";
+                showBanner("error", textOf(result) || "The detail query failed.");
+                return;
+              }
+              renderDetail(result.structuredContent);
+            })
+            .catch(function (error) {
+              if (seq === state.detailSeq) {
+                $("detail-title").textContent = "Detail unavailable";
+                showBanner("error", "Detail query failed: " + error.message);
+              }
+            });
+        }
+
+        function renderDetail(detail) {
+          state.detail = detail;
+          $("detail-title").textContent =
+            detail.label + " - daily " + detail.metric_label.toLowerCase();
+          var container = $("detail-chart");
+          clear(container);
+          var points = detail.points || [];
+          if (!points.length) {
+            container.appendChild(el("p", { class: "empty" }, "No data points."));
+            return;
+          }
+          var width = chartWidth(container);
+          var height = 170;
+          var pad = { left: 48, right: 10, top: 10, bottom: 24 };
+          var innerW = width - pad.left - pad.right;
+          var innerH = height - pad.top - pad.bottom;
+          var max = detail.max > 0 ? detail.max : 1;
+          var xAt = function (i) {
+            return pad.left + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
+          };
+          var yAt = function (v) {
+            return pad.top + innerH - (v / max) * innerH;
+          };
+          var svg = svgEl("svg", {
+            viewBox: "0 0 " + width + " " + height,
+            role: "img",
+            "aria-label": detail.label + " daily " + detail.metric_label,
+            "data-testid": "detail-chart-svg",
+          });
+          [0, 0.5, 1].forEach(function (fraction) {
+            var y = yAt(max * fraction);
+            svg.appendChild(svgEl("line", { x1: pad.left, x2: width - pad.right, y1: y, y2: y, class: "grid-line" }));
+            svg.appendChild(
+              svgEl(
+                "text",
+                { x: pad.left - 6, y: y + 4, "text-anchor": "end", class: "svg-muted" },
+                formatValue(max * fraction, detail.unit, true)
+              )
+            );
+          });
+          var coords = points.map(function (p, i) {
+            return xAt(i).toFixed(1) + "," + yAt(p.value).toFixed(1);
+          });
+          var baseline = yAt(0).toFixed(1);
+          var area =
+            "M" + xAt(0).toFixed(1) + "," + baseline + " L" + coords.join(" L") + " L" + xAt(points.length - 1).toFixed(1) + "," + baseline + " Z";
+          svg.appendChild(svgEl("path", { d: area, class: "area" }));
+          svg.appendChild(svgEl("polyline", { points: coords.join(" "), class: "line", "data-testid": "detail-line" }));
+          var peakIndex = points.findIndex(function (p) {
+            return p.date === detail.peak_date;
+          });
+          if (peakIndex >= 0) {
+            var peak = svgEl("circle", { cx: xAt(peakIndex), cy: yAt(points[peakIndex].value), r: 3.5, class: "peak" });
+            peak.appendChild(svgEl("title", null, "Peak " + points[peakIndex].date));
+            svg.appendChild(peak);
+          }
+          svg.appendChild(svgEl("text", { x: pad.left, y: height - 6, class: "svg-muted" }, points[0].date));
+          svg.appendChild(
+            svgEl(
+              "text",
+              { x: width - pad.right, y: height - 6, "text-anchor": "end", class: "svg-muted" },
+              points[points.length - 1].date
+            )
+          );
+          container.appendChild(svg);
+          var stats = $("detail-stats");
+          clear(stats);
+          [
+            ["Total", formatValue(detail.total, detail.unit, false)],
+            ["Daily average", formatValue(detail.average, detail.unit, false)],
+            ["Min", formatValue(detail.min, detail.unit, false)],
+            ["Peak", formatValue(detail.max, detail.unit, false) + (detail.peak_date ? " on " + detail.peak_date : "")],
+          ].forEach(function (pair) {
+            stats.appendChild(el("span", null, pair[0] + ": " + pair[1]));
+          });
+        }
+
+        // ------------------------------------------------------------ server calls
+
+        function handleExplorerResult(result) {
+          if (!result || result.isError) {
+            setStatus("Error", "error");
+            showBanner("error", textOf(result) || "The tool returned an error.");
+            if (state.explorer) {
+              renderFilters(state.explorer);
+            }
+            return;
+          }
+          var data = result.structuredContent;
+          if (!data || data.kind !== "explorer_state") {
+            setStatus("Error", "error");
+            showBanner("error", "Unexpected tool result: missing explorer data.");
+            return;
+          }
+          hideBanner();
+          setStatus("Live", "ok");
+          renderExplorer(data);
+        }
+
+        function runQuery() {
+          if (!state.explorer) {
+            return;
+          }
+          var seq = ++state.querySeq;
+          setBusy(true);
+          setStatus("Updating...", "");
+          bridge
+            .callServerTool("query_metrics", filtersFromControls())
+            .then(function (result) {
+              if (seq === state.querySeq) {
+                handleExplorerResult(result);
+              }
+            })
+            .catch(function (error) {
+              if (seq === state.querySeq) {
+                setStatus("Error", "error");
+                showBanner("error", "Query failed: " + error.message);
+                renderFilters(state.explorer);
+              }
+            })
+            .then(function () {
+              if (seq === state.querySeq) {
+                setBusy(false);
+              }
+            });
+        }
+
+        // ------------------------------------------------------------ model-facing actions
+
+        function selectionSummary() {
+          var explorer = state.explorer;
+          var f = explorer.filters;
+          var t = explorer.totals;
+          var text =
+            "Metrics Explorer selection: " +
+            explorer.dataset_label +
+            " " +
+            explorer.metric_label.toLowerCase() +
+            " by " +
+            explorer.group_by_label.toLowerCase() +
+            " from " +
+            f.date_from +
+            " to " +
+            f.date_to +
+            ". Total " +
+            formatValue(t.total, explorer.unit, false) +
+            ", daily average " +
+            formatValue(t.daily_average, explorer.unit, false) +
+            ".";
+          if (t.top_label) {
+            text += " Top group: " + t.top_label + " (" + formatShare(t.top_share) + ").";
+          }
+          text += " Regions: " + f.regions.join(", ") + ". Channels: " + f.channels.join(", ") + ".";
+          var selected = explorer.rows.find(function (row) {
+            return row.key === state.selectedKey;
+          });
+          if (selected) {
+            text +=
+              " Selected group: " +
+              selected.label +
+              " with " +
+              formatValue(selected.value, explorer.unit, false) +
+              " (" +
+              formatShare(selected.share) +
+              ").";
+          }
+          return { text: text, selected: selected || null };
+        }
+
+        function sendSelection() {
+          if (!state.explorer) {
+            return;
+          }
+          var summary = selectionSummary();
+          var explorer = state.explorer;
+          bridge
+            .updateModelContext({
+              content: [{ type: "text", text: summary.text }],
+              structuredContent: {
+                filters: explorer.filters,
+                totals: explorer.totals,
+                selected: summary.selected,
+                rows: explorer.rows.map(function (row) {
+                  return { key: row.key, value: row.value, share: row.share };
+                }),
+              },
+            })
+            .then(function () {
+              setActionStatus("Selection sent to the model context.");
+            })
+            .catch(function (error) {
+              setActionStatus("Could not update the model context: " + error.message);
+            });
+        }
+
+        function askAboutThis() {
+          if (!state.explorer) {
+            return;
+          }
+          var explorer = state.explorer;
+          var f = explorer.filters;
+          var summary = selectionSummary();
+          var subject = summary.selected
+            ? summary.selected.label
+            : explorer.totals.top_label || explorer.dataset_label;
+          var question =
+            "Looking at " +
+            explorer.dataset_label.toLowerCase() +
+            " " +
+            explorer.metric_label.toLowerCase() +
+            " by " +
+            explorer.group_by_label.toLowerCase() +
+            " (" +
+            f.date_from +
+            " to " +
+            f.date_to +
+            "), what stands out about " +
+            subject +
+            " and what should I look at next?";
+          bridge
+            .sendMessage({ role: "user", content: [{ type: "text", text: question }] })
+            .then(function () {
+              setActionStatus("Question sent to the conversation.");
+            })
+            .catch(function (error) {
+              setActionStatus("Could not send the message: " + error.message);
+            });
+        }
+
+        // ------------------------------------------------------------ layout
+
+        function applyLayout(context) {
+          var dims = context && context.containerDimensions;
+          var width = (dims && (dims.width || dims.maxWidth)) || window.innerWidth;
+          document.documentElement.setAttribute("data-layout", width < 560 ? "compact" : "regular");
+        }
+
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            if (state.explorer) {
+              renderBarChart(state.explorer);
+            }
+            if (state.detail && !$("detail").hidden) {
+              renderDetail(state.detail);
+            }
+          }, 100);
+        });
+
+        // ------------------------------------------------------------ wiring
+
+        ["f-dataset", "f-group-by", "f-metric", "f-date-from", "f-date-to"].forEach(function (id) {
+          $(id).addEventListener("change", runQuery);
+        });
+        $("f-regions").addEventListener("click", onChipClick);
+        $("f-channels").addEventListener("click", onChipClick);
+        $("banner-close").addEventListener("click", hideBanner);
+        $("detail-close").addEventListener("click", closeDetail);
+        $("send-context").addEventListener("click", sendSelection);
+        $("ask").addEventListener("click", askAboutThis);
+        document.querySelectorAll("th[data-sort] button").forEach(function (button) {
+          button.addEventListener("click", function () {
+            var key = button.parentNode.getAttribute("data-sort");
+            if (state.sort.key === key) {
+              state.sort.dir = state.sort.dir === "asc" ? "desc" : "asc";
+            } else {
+              state.sort.key = key;
+              state.sort.dir = key === "label" ? "asc" : "desc";
+            }
+            if (state.explorer) {
+              renderTable(state.explorer);
+            }
+          });
+        });
+
+        bridge.ontoolinput = function (params) {
+          var args = (params && params.arguments) || {};
+          var parts = Object.keys(args).map(function (name) {
+            return name + "=" + JSON.stringify(args[name]);
+          });
+          $("subtitle").textContent = "Loading " + (parts.length ? parts.join(", ") : "default view") + "...";
+          setStatus("Loading", "");
+          setBusy(true);
+        };
+
+        bridge.ontoolresult = function (result) {
+          setBusy(false);
+          handleExplorerResult(result);
+        };
+
+        bridge.ontoolcancelled = function (params) {
+          setBusy(false);
+          setStatus("Cancelled", "warn");
+          var reason = params && typeof params.reason === "string" ? params.reason : "";
+          showBanner("cancelled", "The tool call was cancelled" + (reason ? ": " + reason : "."));
+        };
+
+        bridge.onhostcontextchanged = function (partial, full) {
+          applyLayout(full);
+        };
+
+        bridge.onteardown = function () {
+          setStatus("Closed", "");
+        };
+
+        bridge
+          .connect({ name: "metrics-explorer", version: "0.1.0" })
+          .then(function (init) {
+            applyLayout(init.hostContext);
+            setStatus("Connected", "ok");
+          })
+          .catch(function (error) {
+            setStatus("Standalone", "warn");
+            showBanner(
+              "info",
+              "Not connected to an MCP Apps host (" +
+                error.message +
+                "). Open it through a host such as: uv run mcp-views preview --stdio \"uv run metrics-explorer\""
+            );
+          });
+      })();
+    </script>
+  </body>
+</html>

@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from mcp_appkit.apps.metrics_explorer import data, logic
-from mcp_appkit.apps.metrics_explorer.models import Filters
+from mcp_views.apps.metrics_explorer import data, logic
+from mcp_views.apps.metrics_explorer.models import Filters
 from tests.helpers import connect
 
 

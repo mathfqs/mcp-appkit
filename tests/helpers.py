@@ -17,7 +17,7 @@ from mcp.client import advertise
 from mcp.server.apps import EXTENSION_ID
 from mcp.server.mcpserver import MCPServer
 
-from mcp_appkit.preview.mcp_client import UI_EXTENSION_SETTINGS
+from mcp_views.preview.mcp_client import UI_EXTENSION_SETTINGS
 
 
 @asynccontextmanager
@@ -83,5 +83,5 @@ def running(args: list[str], port: int, log_path: Path | None = None) -> Iterato
 
 
 def command_line(parts: list[str]) -> str:
-    """Quote a command for `mcp-appkit-preview --stdio` on the current platform."""
+    """Quote a command for `mcp-views preview --stdio` on the current platform."""
     return subprocess.list2cmdline(parts) if os.name == "nt" else shlex.join(parts)

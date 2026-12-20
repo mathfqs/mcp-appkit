@@ -5,7 +5,7 @@ from collections.abc import Iterator
 import pytest
 from mcp.server.mcpserver import MCPServer
 
-from mcp_appkit.apps.metrics_explorer.server import build_server
+from mcp_views.apps.metrics_explorer.server import build_server
 from tests.helpers import free_port, running
 
 
@@ -23,7 +23,7 @@ def metrics_server() -> MCPServer:
 def http_metrics_server() -> Iterator[str]:
     """The Metrics Explorer over Streamable HTTP in a subprocess; yields the /mcp URL."""
     port = free_port()
-    args = ["-m", "mcp_appkit.apps.metrics_explorer", "--transport", "streamable-http", "--port", str(port)]
+    args = ["-m", "mcp_views.apps.metrics_explorer", "--transport", "streamable-http", "--port", str(port)]
     with running(args, port):
         yield f"http://127.0.0.1:{port}/mcp"
 

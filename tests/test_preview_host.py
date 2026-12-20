@@ -15,9 +15,9 @@ from mcp.server.apps import Apps, ResourceCsp, ResourcePermissions
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import Tool
 
-from mcp_appkit.preview.__main__ import build_parser
-from mcp_appkit.preview.csp import SPEC_DEFAULT_CSP, build_csp, iframe_allow, validate_source
-from mcp_appkit.preview.host import (
+from mcp_views.cli import build_parser
+from mcp_views.preview.csp import SPEC_DEFAULT_CSP, build_csp, iframe_allow, validate_source
+from mcp_views.preview.host import (
     PreviewConfig,
     bind_sockets,
     create_host_app,
@@ -25,7 +25,7 @@ from mcp_appkit.preview.host import (
     host_page_csp,
     view_frame_ancestors_csp,
 )
-from mcp_appkit.preview.mcp_client import (
+from mcp_views.preview.mcp_client import (
     UI_EXTENSION_SETTINGS,
     AppResource,
     HttpTarget,
@@ -143,7 +143,7 @@ def post(host: httpx.AsyncClient, path: str, body: Any, origin: str | None = HOS
 
 
 async def test_ac8_stdio_auto_negotiates_2026_07_28() -> None:
-    target = StdioTarget(command=sys.executable, args=("-m", "mcp_appkit.apps.metrics_explorer"))
+    target = StdioTarget(command=sys.executable, args=("-m", "mcp_views.apps.metrics_explorer"))
     async with PreviewClient(target) as client:
         info = client.info()
         assert info["protocolVersion"] == "2026-07-28"
@@ -157,7 +157,7 @@ async def test_ac8_stdio_auto_negotiates_2026_07_28() -> None:
 
 
 async def test_ac8_stdio_legacy_handshake() -> None:
-    target = StdioTarget(command=sys.executable, args=("-m", "mcp_appkit.apps.metrics_explorer"))
+    target = StdioTarget(command=sys.executable, args=("-m", "mcp_views.apps.metrics_explorer"))
     async with PreviewClient(target, mode="legacy") as client:
         assert client.info()["protocolVersion"] == "2025-11-25"
         assert client.info()["era"] == "legacy initialize handshake"
@@ -555,12 +555,12 @@ def test_cli_target_parsing() -> None:
 def test_cli_requires_exactly_one_target() -> None:
     parser = build_parser()
     with pytest.raises(SystemExit):
-        parser.parse_args([])
+        parser.parse_args(["preview"])
     with pytest.raises(SystemExit):
-        parser.parse_args(["--stdio", "x", "--http", "http://y"])
+        parser.parse_args(["preview", "--stdio", "x", "--http", "http://y"])
     with pytest.raises(SystemExit):
-        parser.parse_args(["--stdio", "x", "--mode", "2025-11-25"])
-    args = parser.parse_args(["--http", "http://127.0.0.1:8000/mcp", "--mode", "legacy", "--port", "9000"])
+        parser.parse_args(["preview", "--stdio", "x", "--mode", "2025-11-25"])
+    args = parser.parse_args(["preview", "--http", "http://127.0.0.1:8000/mcp", "--mode", "legacy", "--port", "9000"])
     assert (args.http, args.mode, args.port) == ("http://127.0.0.1:8000/mcp", "legacy", 9000)
 
 

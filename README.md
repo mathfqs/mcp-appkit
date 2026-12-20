@@ -1,208 +1,311 @@
-# mcp-appkit
+# mcp-views
 
-A small, tested, Python-only starter kit for [MCP Apps](https://modelcontextprotocol.io/specification/draft/extensions/apps): interactive HTML views that an MCP tool renders inside the chat.
+Declarative, secure-by-default views for [MCP Apps](https://modelcontextprotocol.io/specification/draft/extensions/apps) in Python. Return a typed `Card` from a tool; mcp-views renders it in a sandboxed View inside the chat and writes a text fallback for everyone else.
 
-It gives you:
+- **Token efficiency.** When you build with Claude Code, Cursor or another coding agent, the agent composes a few typed Python models, guided by a bundled Skill and `llms.txt`, instead of spending thousands of tokens generating and debugging raw HTML, CSS and JavaScript boilerplate for every tool.
+- **Far fewer lines of code.** About 15 lines of typed Python per tool instead of hundreds of lines of custom HTML, CSS and JavaScript. Cards, carousels, tables, timelines, diffs and actions come ready to use.
+- **Secure by default.** A dual-origin sandbox, a strict CSP plus `frame-ancestors`, zero dynamic `innerHTML`, validated `postMessage`, media restricted to declared domains, and an automatic text fallback that never leaks media URLs.
 
-- **A reference MCP App server**, Metrics Explorer, built on the official Python SDK (`mcp` v2, `MCPServer` + `Apps`).
-- **A vanilla JS view bridge** (`bridge.js`, under 500 lines, no npm, no bundler, no CDN) that implements the View side of the protocol and gets inlined into your HTML.
-- **A local preview host written in Python** (no Node.js) that renders your app in a sandboxed, cross-origin iframe with debug panels and a live `postMessage` log.
-- **Tests you can copy**: contract tests for the `ui://` resource and tool metadata, plus Playwright end-to-end tests that drive the real host/iframe protocol in CI.
+No Node.js, no bundler, no CDN: Python 3.11+ with inline vanilla JS and CSS.
 
-![Metrics Explorer in the preview host](docs/screenshot.png)
-
-## Why
-
-MCP Apps (extension `io.modelcontextprotocol/ui`) let a tool return a UI, not only text. Most starter templates for it are TypeScript, the official local preview host needs Node.js, and many Python tutorials still show the v1 SDK API (`FastMCP` from `mcp.server.fastmcp`, which no longer exists in `mcp` v2).
-
-If you build data, analytics or backend MCP servers in Python, this repo is a short path to: write an MCP App, preview it in a browser, and test the contract in CI.
+![Cards, status variants and actions in the mcp-views preview host](docs/screenshots/gallery-cards.png)
 
 ## Quickstart
 
-Requirements: [uv](https://docs.astral.sh/uv/). That is all (uv installs Python if needed).
+```bash
+uvx mcp-views gallery --open          # every component, in a local preview host
+```
+
+Add it to a project:
 
 ```bash
-git clone https://github.com/mathfqs/mcp-appkit.git
-cd mcp-appkit
-uv sync
-uv run mcp-appkit-preview --stdio "uv run metrics-explorer" --open
+uv add mcp-views                      # or: pip install mcp-views
+uvx mcp-views new my-app --card       # or start from a runnable template
 ```
 
-The preview opens at `http://127.0.0.1:8765/`. Pick `open_metrics_explorer`, click **Call tool**, and the app renders in the iframe. Change a filter, click a table row, or press **Send selection to model** and watch the messages in the panels below.
-
-Other ways to run:
+Preview any MCP App server, with hot reload:
 
 ```bash
-# The server over Streamable HTTP, previewed over HTTP
-uv run metrics-explorer --transport streamable-http --port 8000
-uv run mcp-appkit-preview --http http://127.0.0.1:8000/mcp
-
-# Force the legacy initialize handshake instead of MCP 2026-07-28 discovery
-uv run mcp-appkit-preview --stdio "uv run metrics-explorer" --mode legacy
-
-# Use it from any MCP Apps host (stdio command)
-uv run --directory /path/to/mcp-appkit metrics-explorer
+uvx mcp-views preview --stdio "uv run my-app" --open --watch src
+uvx mcp-views preview --http http://127.0.0.1:8000/mcp
 ```
 
-## How it works
-
-```
- Browser                                              Python
-┌──────────────────────────────────────────┐        ┌──────────────────────────┐
-│ Host page  http://127.0.0.1:8765         │  HTTP  │ mcp-appkit-preview       │
-│  tool picker, panels, postMessage log    │◄──────►│  Starlette + mcp.Client  │
-│  ┌────────────────────────────────────┐  │  JSON  │  (stdio or HTTP)         │
-│  │ iframe  http://localhost:8766      │  │        └────────────┬─────────────┘
-│  │ sandbox="allow-scripts             │  │                     │ MCP
-│  │   allow-same-origin allow-forms"   │  │                     ▼
-│  │ CSP from _meta.ui.csp              │  │        ┌──────────────────────────┐
-│  │ app.html + inlined bridge.js       │  │        │ metrics-explorer         │
-│  └────────────────────────────────────┘  │        │  MCPServer + Apps        │
-│  host page <-> iframe: postMessage       │        │  ui://metrics-explorer/  │
-│  (JSON-RPC 2.0, origin-checked)          │        │  app.html                │
-└──────────────────────────────────────────┘        └──────────────────────────┘
-```
-
-1. The host calls `open_metrics_explorer`. Its `_meta.ui.resourceUri` points at `ui://metrics-explorer/app.html`.
-2. The host renders that resource in a sandboxed iframe on a different origin, with a Content-Security-Policy built from the resource's `_meta.ui.csp` (or the spec default).
-3. The View sends `ui/initialize`, the host answers with the theme and host context, the View confirms with `ui/notifications/initialized`.
-4. The host sends `ui/notifications/tool-input` and then `ui/notifications/tool-result`.
-5. From then on, the View calls Python tools (`tools/call` to the app-only `query_metrics` and `get_metric_detail`), updates the model context (`ui/update-model-context`), posts a message (`ui/message`), and reports its size (`ui/notifications/size-changed`).
-
-Every tool returns readable text in `content` (what the model and text-only hosts see) and typed data in `structuredContent` (what the View renders).
-
-## Repository layout
-
-```
-src/mcp_appkit/
-  ui.py                          load_app_html(): inline bridge.js and theme.css into your HTML
-  bridge/bridge.js, theme.css    View-side protocol client and host theme mapping
-  apps/metrics_explorer/         reference app: server.py, data.py, logic.py, models.py, app.html
-  preview/                       local preview host: __main__.py, host.py, csp.py, mcp_client.py, static/
-tests/                           contract, unit and preview host tests
-tests/e2e/                       Playwright (Chromium) end-to-end tests
-```
-
-## Build your own app
-
-The smallest useful server:
+## A card tool in 15 lines
 
 ```python
-from pathlib import Path
+from mcp_views.cards import Action, Badge, Card, Field, MCPViews, Status
 
-from mcp.server.apps import Apps
-from mcp.server.mcpserver import MCPServer
-from mcp.types import CallToolResult, TextContent
-
-from mcp_appkit.ui import load_app_html
-
-URI = "ui://hello/app.html"
-apps = Apps()
+app = MCPViews("orders", resource_domains=["https://images.example.com"])
 
 
-@apps.tool(resource_uri=URI, description="Say hello with a UI.")
-def hello(name: str = "world") -> CallToolResult:
-    return CallToolResult(
-        content=[TextContent(type="text", text=f"Hello, {name}!")],  # for the model
-        structured_content={"name": name},  # for the View
+@app.card_tool(description="Show one order.")
+def show_order(order_id: str) -> Card:
+    return Card(
+        title=f"Order {order_id}",
+        status=Status(label="Shipped", state="ok"),
+        badge=Badge(label="priority", tone="warning"),
+        body=[Field(label="Items", value=3), Field(label="Total", value="$42.00", emphasis=True)],
+        actions=[
+            Action.prompt("Explain delay", f"Why could order {order_id} be late?"),
+            Action.link("Tracking", f"https://example.com/track/{order_id}"),
+        ],
     )
 
 
-apps.add_html_resource(URI, load_app_html(Path(__file__).with_name("app.html")))
-mcp = MCPServer("hello", extensions=[apps])
-
 if __name__ == "__main__":
-    mcp.run()
+    app.run()
 ```
 
-And its `app.html`:
+`@app.card_tool` registers the MCP tool, binds it to a `ui://orders/cards.html` View, and declares the CSP `resourceDomains`. The returned card becomes a `CallToolResult`:
 
-```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <!-- theme -->
-  </head>
-  <body>
-    <h1 id="greeting">Waiting for the host...</h1>
-    <!-- bridge -->
-    <script>
-      const bridge = window.McpAppBridge;
-      bridge.ontoolresult = (result) => {
-        document.getElementById("greeting").textContent = "Hello, " + result.structuredContent.name + "!";
-      };
-      bridge.connect({ name: "hello", version: "1.0.0" });
-    </script>
-  </body>
-</html>
+- `structuredContent`: the validated view (`{"kind": "mcp-views/cards", "version": 1, "view": {...}}`), with any image URL outside `resource_domains` removed;
+- `content`: an automatic text fallback for text-only clients and the model:
+
+```text
+# Order A1
+Status: Shipped [OK]
+Tags: priority
+- Items: 3
+- Total: $42.00
+Actions in the view: Explain delay; Tracking (https://example.com/track/A1)
 ```
 
-`load_app_html()` replaces `<!-- theme -->` and `<!-- bridge -->` with inline `<style>` and `<script>` blocks, so the served resource is one self-contained document. That matters because the default MCP Apps CSP only allows inline scripts and styles: a script from a CDN is blocked unless the resource declares that domain in `_meta.ui.csp.resourceDomains`.
+### Components
 
-Preview it with `uv run mcp-appkit-preview --stdio "uv run python hello.py"`.
+| Kind | Models |
+| --- | --- |
+| Content | `Card` (`native`, `status`, `hero`), `Field`, `Badge`, `Status`, `Avatar`, `Image`, `Metric`, `Text`, `Table`, `ListBlock`, `Timeline` |
+| Actions | `Action.prompt` (`ui/message`), `Action.tool` (`tools/call`), `Action.link` (`ui/open-link`) |
+| Compositions | `Carousel`, `Stack`, `Grid`, `Diff` |
+| Theming | `Theme` (validated brand tokens with `light` and `dark` variants) |
 
-### Bridge API
+The View follows the host's light or dark theme and style variables. A tool action calls a server tool (give it `visibility=["app"]` so only the View can call it) and replaces the view with the result. See the [cards API reference](skills/mcp-views/references/cards-api.md), the [gallery source](src/mcp_views/apps/gallery/server.py) and the [catalog example](src/mcp_views/apps/catalog/server.py).
 
-```js
-const bridge = window.McpAppBridge;
+Need a fully custom UI? Write an `app.html` and inline the bridge with `mcp_views.ui.load_app_html()`, as the [Metrics Explorer](src/mcp_views/apps/metrics_explorer/) does.
 
-// Set handlers before connect()
-bridge.ontoolinput = (params) => {};          // params.arguments
-bridge.ontoolresult = (result) => {};         // CallToolResult: content, structuredContent, isError
-bridge.ontoolcancelled = (params) => {};      // params.reason
-bridge.onhostcontextchanged = (partial, full) => {};
-bridge.onteardown = async () => {};           // before the host removes the iframe
+### Theming without CSS
 
-const { hostContext } = await bridge.connect({ name: "my-app", version: "1.0.0" });
+`Theme` sets brand tokens in Python: `accent`, `accent_text`, `surface`, `surface_muted`, `text`, `border`, `radius` and `font_family`, plus optional `light` and `dark` variants that switch live with the host theme. Every token is optional; unset tokens keep the host's look.
 
-await bridge.callServerTool("query_metrics", { dataset: "sales", group_by: "region", metric: "revenue" });
-await bridge.updateModelContext({ content: [{ type: "text", text: "..." }], structuredContent: {} });
-await bridge.sendMessage({ role: "user", content: [{ type: "text", text: "..." }] });
-await bridge.openLink("https://example.com"); // http and https only
-bridge.log("info", { anything: true });
+```python
+from mcp_views.cards import MCPViews, Theme
+
+BRAND = Theme(
+    accent="#0F766E",
+    radius="14px",
+    font_family='"Trebuchet MS", system-ui, sans-serif',
+    dark=Theme(accent="#2DD4BF", accent_text="#042F2E", surface="#0B1F1E", text="#E6FFFA"),
+)
+app = MCPViews("triage", theme=BRAND)
 ```
 
-The bridge also applies `hostContext.theme` as `data-theme` on `<html>`, applies host style variables as CSS custom properties (mapped to app tokens in `theme.css`), and reports the document height with a debounced `ResizeObserver`.
+Use it app-wide (`MCPViews(theme=...)`), per tool (`@app.card_tool(theme=...)`), per result (`card_result(..., theme=...)`, `render_card_app_html(theme=...)`) or per view (`Card`, `Carousel`, `Diff`, `Stack`, `Grid` all take `theme=`). The closest theme wins, token by token. Values are validated strictly (hex, `rgb()`/`rgba()`, `hsl()`/`hsla()`, `px`/`rem`, plain font names; no `;`, braces, `url(`, comments or newlines) and the View applies them with `style.setProperty` on CSS custom properties, re-validating them first.
 
-### Tool visibility
+## Real-world use cases
 
-`visibility=["app"]` hides a tool from the model while letting the View call it. Hosts must reject a View's `tools/call` to a tool without `"app"`, and the preview host does. Visibility is a declaration, not authorization: validate every argument on the server, as `logic.py` does.
+Each example is a complete card tool; the data sources (`catalog`, `prices`, `sales`, `tracker`) stand in for your own code. Every screenshot is a live capture of the preview host.
+
+### 1. Product and catalog search carousel
+
+```python
+@app.card_tool(description="Search the catalog.")
+def search_products(query: str) -> Carousel:
+    return Carousel(
+        title=f"Results for {query}",
+        cards=[
+            Card(
+                title=item.name,
+                image=Image(src=item.image_url, alt=item.name, aspect_ratio="4:3"),
+                badge=Badge(label="in stock", tone="success") if item.stock else None,
+                body=[Field(label="Price", value=item.price, emphasis=True)],
+                actions=[
+                    Action.tool("Add to cart", "add_to_cart", {"sku": item.sku}, style="primary"),
+                    Action.prompt("Compare", f"Compare {item.name} with similar products."),
+                ],
+                priority=item.score,  # the carousel puts the best matches first
+            )
+            for item in catalog.search(query)
+        ],
+    )
+```
+
+Images load only from the app's `resource_domains`; anything else becomes an explicit empty state.
+
+![Cards and carousel gallery](docs/screenshots/gallery-cards.png)
+
+### 2. Safe write approval preview
+
+Show the change, let the user confirm, and keep the write in an app-only tool the model cannot call.
+
+```python
+@app.card_tool(description="Preview a price change before applying it.")
+def preview_price_change(sku: str, new_price: str) -> Diff:
+    return Diff(
+        title=f"Update the price of {sku}",
+        summary="Nothing changes until you confirm.",
+        fields=[DiffField(label="Price", before=prices.get(sku), after=new_price)],
+        confirm_action=Action.tool("Apply", "apply_price_change", {"sku": sku, "price": new_price}, style="primary"),
+        cancel_action=Action.prompt("Not now", "Keep the current price and list the trade-offs."),
+    )
+
+
+@app.card_tool(visibility=["app"])  # only the View can call it, never the model
+def apply_price_change(sku: str, price: str) -> Card:
+    prices.set(sku, price)
+    return Card(title=f"{sku} now costs {price}", status=Status(label="Applied", state="ok"))
+```
+
+![Diff card with confirm and cancel actions](docs/screenshots/card-diff.png)
+
+### 3. KPI and metrics dashboard
+
+```python
+@app.card_tool(description="Weekly sales KPIs.")
+def weekly_kpis() -> Stack:
+    week = sales.weekly()
+    return Stack(
+        items=[
+            Grid(
+                columns=3,
+                items=[
+                    Metric(label="Revenue", value=week.revenue, unit="USD", delta="+8%", trend="up"),
+                    Metric(label="Orders", value=week.orders, delta="+12", trend="up"),
+                    Metric(label="Returns", value=week.returns, delta="-3", trend="down"),
+                ],
+            ),
+            Table(columns=["Region", "Revenue", "Share"], rows=week.by_region),
+        ]
+    )
+```
+
+When you need filters, charts and drill-down, switch to a hand-written View with the same bridge and security model, like the bundled [Metrics Explorer](src/mcp_views/apps/metrics_explorer/) (`uvx mcp-views preview --stdio "python -m mcp_views.apps.metrics_explorer"`).
+
+![Metrics Explorer with filters, KPIs and a drill-down chart](docs/screenshots/metrics-explorer.png)
+
+### 4. Issue triage with quick actions and a brand theme
+
+```python
+triage = MCPViews("triage", theme=BRAND)  # BRAND from "Theming without CSS"
+
+
+@triage.card_tool(description="Show one issue with quick actions.")
+def show_issue(number: int) -> Card:
+    issue = tracker.get(number)
+    return Card(
+        variant="status",
+        header=f"Issue #{number}",
+        title=issue.title,
+        status=Status(label=issue.priority, state="error" if issue.urgent else "warning"),
+        badge=Badge(label=issue.area, tone="info"),
+        actions=[
+            Action.tool("Mark as fixed", "close_issue", {"number": number}, style="primary"),
+            Action.prompt("Draft a reply", f"Draft a short status update for issue #{number}."),
+        ],
+        theme=Theme(accent="#B91C1C") if issue.urgent else None,  # per-view override
+    )
+```
+
+The gallery's `show_brand_theme` tool renders this pattern; toggle the host theme to see the `dark` variant applied live.
+
+![Dark mode with a custom brand Theme](docs/screenshots/theme-dark-custom.png)
+
+### 5. Automatic text fallback and the live inspector
+
+Every card result carries Markdown-like text for text-only clients and the model, built from the same models. Media URLs never appear in it.
+
+```python
+result = card_result(
+    Card(title="Order A1", status=Status(label="Shipped", state="ok"), body=[Field(label="Total", value="$42.00")])
+)
+print(result.content[0].text)
+# # Order A1
+# Status: Shipped [OK]
+# - Total: $42.00
+```
+
+Pass `text=` to write your own. In the preview host (`uvx mcp-views preview --stdio "uv run my-app"`), the **Text fallback** mode shows exactly that text, next to the live inspector of every `postMessage` and JSON-RPC call.
+
+![Text fallback simulator and the JSON-RPC inspector](docs/screenshots/preview-inspector-fallback.png)
+
+## AI coding agents
+
+Give your agent the API instead of letting it improvise HTML:
+
+```bash
+uvx mcp-views skill install                    # .claude/skills/mcp-views (Claude Code)
+uvx mcp-views skill install --target agents    # .agents/skills/mcp-views (other agents)
+```
+
+The skill teaches installation, the card patterns, CSP and media rules, testing, and the preview host. [`llms.txt`](llms.txt) indexes the API, CLI, examples, skill and specs for any agent that reads it.
 
 ## The preview host
 
-`mcp-appkit-preview` connects with the official `mcp.Client`, advertises `io.modelcontextprotocol/ui` with `{"mimeTypes": ["text/html;profile=mcp-app"]}`, and negotiates either protocol era (`--mode auto`, the default, tries MCP `2026-07-28` discovery and falls back to the `initialize` handshake).
+`mcp-views preview` (and `mcp-views gallery`) runs a local MCP Apps host written in Python:
 
-Panels: Tool Input, Tool Result, Messages (`ui/message`), Model Context (`ui/update-model-context`), Logs (`notifications/message`), and a chronological `postMessage` log. Controls: tool picker with visibility badges, JSON arguments, Call tool, theme toggle, **Hold result** / **Deliver**, **Cancel** (sends `ui/notifications/tool-cancelled`) and **Teardown** (sends `ui/resource-teardown`).
+- the View in a cross-origin sandboxed iframe, served with the CSP from `_meta.ui.csp`;
+- a live **inspector** of every `postMessage` and host-to-server JSON-RPC call, with filters and expandable payloads;
+- a **Text fallback** mode that shows exactly what a text-only client receives;
+- **Reload view** and `--watch PATH`, which restart a stdio server and remount the View on every change;
+- theme toggle, tool picker with JSON arguments, hold/deliver, cancel and teardown controls.
 
-Security defaults, useful as a reference for real hosts:
+CLI reference: [cli-preview.md](skills/mcp-views/references/cli-preview.md).
 
-- Loopback only. The host page is `http://127.0.0.1:<port>`, the View is `http://localhost:<port+1>`: a different origin, as the spec requires for web hosts.
-- `postMessage` is accepted only from the expected origin and window, and always sent to an explicit target origin.
-- CSP domains from `_meta.ui.csp` are validated before they reach the header, so server metadata cannot add directives or headers.
-- `/api/*` endpoints that call tools require the host's own `Origin` and a JSON body, and each server accepts only its own `Host` header.
-- No `innerHTML` with dynamic data, in the host page or in the example View.
+## Architecture
 
-## Tests
-
-```bash
-uv run ruff check && uv run ruff format --check && uv run pyright
-uv run pytest -m "not e2e"          # contract and unit tests
-uv run playwright install chromium  # once
-uv run pytest -m e2e                # browser tests
+```
+ Browser                                              Python
+┌──────────────────────────────────────────┐        ┌───────────────────────────┐
+│ Host page  http://127.0.0.1:8765         │  HTTP  │ mcp-views preview         │
+│  tools, inspector, text fallback, reload │◄──────►│  Starlette + mcp.Client   │
+│  ┌────────────────────────────────────┐  │  JSON  │  file watcher (--watch)   │
+│  │ iframe  http://localhost:8766      │  │        └─────────────┬─────────────┘
+│  │ sandbox + CSP from _meta.ui.csp    │  │                      │ MCP (stdio or HTTP)
+│  │ + frame-ancestors host origin      │  │                      ▼
+│  │ card View: bridge.js + cards.js    │  │        ┌───────────────────────────┐
+│  └────────────────────────────────────┘  │        │ your server               │
+│  host <-> iframe: postMessage            │        │  MCPViews / MCPServer     │
+│  (JSON-RPC 2.0, origin + source checked) │        │  @app.card_tool -> Card   │
+└──────────────────────────────────────────┘        └───────────────────────────┘
 ```
 
-The contract tests use an in-memory `mcp.Client` in both protocol eras and check, among other things, that tools point at an existing `ui://` resource with the right visibility, that the resource is HTML5 served as `text/html;profile=mcp-app` with no external network references, that every tool returns readable `content` plus `structuredContent` matching its Pydantic model, and that invalid input returns `isError` with a clear message. The E2E tests check the lifecycle order (`ui/initialize`, result, `initialized`, `tool-input`, `tool-result`), filters, drill-down, model context, theme, auto-resize, cancellation, teardown, and that no console errors occur.
+```
+src/mcp_views/
+  cards/        models, MCPViews, card_result, text fallback, media policy, assets/cards.js + cards.css
+  bridge/       bridge.js (View side of the MCP Apps protocol) and theme.css
+  ui.py         load_app_html() and safe inlining helpers
+  csp.py        CSP builder for Views
+  preview/      preview host: host.py, mcp_client.py, watch.py, static/
+  apps/         metrics_explorer, catalog, gallery
+  cli.py        mcp-views preview | gallery | new | skill install
+skills/mcp-views/   the public agent skill (bundled in the wheel)
+sdd/                constitution and specs (spec-driven development)
+```
 
-CI (`.github/workflows/ci.yml`) runs all of it on Python 3.11, 3.12 and 3.13.
+## Security model
 
-## Using FastMCP instead of the official SDK
+- **Two origins.** The host page runs on `http://127.0.0.1:PORT` and the View on `http://localhost:PORT+1` (IPv4 and IPv6), both bound to loopback only, each accepting only its own `Host` header (DNS rebinding protection).
+- **Strict CSP.** Domains from `_meta.ui.csp` are validated before they reach a header; invalid entries are dropped, never turned into a server error. Every View also gets `frame-ancestors <host origin>`.
+- **Validated messaging.** The host accepts `postMessage` only from the sandbox origin and the current iframe window, and the bridge pins the host origin at `ui/initialize`.
+- **CSRF protection.** `POST /api/*` requires the host's own `Origin` and a JSON body.
+- **Visibility enforcement.** A View cannot call a tool whose visibility excludes `"app"`; the model side cannot call app-only tools.
+- **No HTML injection.** The bridge, card renderer and host page build DOM with `createElement` and `textContent`; there is no dynamic `innerHTML`. Inlined assets escape `</script`, `</style` and `<!--`.
+- **Safe links and media.** `ui/open-link` accepts `http:`/`https:` only and opens with `noopener,noreferrer`. Images render only from declared `resourceDomains`, and media URLs never reach the text fallback.
+- **Safe theming.** `Theme` tokens pass anchored allow-list patterns on the server and again in the View, and are applied with `style.setProperty` on fixed custom properties, never as CSS text.
 
-[FastMCP](https://gofastmcp.com) (a separate project) supports custom HTML apps through its low-level apps API, where a tool references the UI with `AppConfig(resource_uri="ui://...")` and the HTML is registered as a `ui://` resource with the `text/html;profile=mcp-app` MIME type. The wire contract is the same, so `app.html`, `bridge.js`, `load_app_html()` and the preview host work unchanged with a FastMCP server: point `mcp-appkit-preview --stdio` or `--http` at it. Check the FastMCP docs for the exact decorator arguments of your version. This repo does not depend on FastMCP.
+Details: [security-csp.md](skills/mcp-views/references/security-csp.md) and the [constitution](sdd/constituicao.md).
 
-## Scope
+## Development
 
-This is an MVP targeting the stable MCP Apps spec (`2026-01-26`). Not included: framework UIs (React and others), draft-only features (app-provided tools, view state, `ui/download-file`), OAuth, remote deployment, and `mcp` v1. See [SPEC.md](SPEC.md) for the full contract and acceptance criteria.
+```bash
+git clone https://github.com/mathfqs/mcp-views.git && cd mcp-views
+uv sync
+uv run ruff check && uv run ruff format --check && uv run pyright
+uv run pytest -m "not e2e"            # unit and contract tests
+uv run playwright install chromium    # once
+uv run pytest -m e2e                  # browser tests
+```
+
+The project follows spec-driven development: start from [`sdd/`](sdd/) and read [`CLAUDE.md`](CLAUDE.md) or [`AGENTS.md`](AGENTS.md). Releases are published to PyPI from GitHub releases with Trusted Publishing.
 
 ## License
 
