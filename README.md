@@ -201,7 +201,11 @@ def show_issue(number: int) -> Card:
             Action.tool("Mark as fixed", "close_issue", {"number": number}, style="primary"),
             Action.prompt("Draft a reply", f"Draft a short status update for issue #{number}."),
         ],
-        theme=Theme(accent="#0B1628") if issue.urgent else None,  # per-view override
+        theme=(  # per-view override, legible in light and dark
+            Theme(accent="#0B1628", accent_text="#FFFFFF", dark=Theme(accent="#F8FAFC", accent_text="#0B1628"))
+            if issue.urgent
+            else None
+        ),
     )
 ```
 
