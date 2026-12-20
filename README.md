@@ -91,10 +91,10 @@ Need a fully custom UI? Write an `app.html` and inline the bridge with `mcp_view
 from mcp_views.cards import MCPViews, Theme
 
 BRAND = Theme(
-    accent="#0F766E",
-    radius="14px",
-    font_family='"Trebuchet MS", system-ui, sans-serif',
-    dark=Theme(accent="#2DD4BF", accent_text="#042F2E", surface="#0B1F1E", text="#E6FFFA"),
+    accent="#2563EB",
+    radius="8px",
+    font_family='Inter, "Segoe UI", system-ui, sans-serif',
+    dark=Theme(accent="#3B82F6", accent_text="#071324", surface="#0B1628", text="#F8FAFC"),
 )
 app = MCPViews("triage", theme=BRAND)
 ```
@@ -201,7 +201,11 @@ def show_issue(number: int) -> Card:
             Action.tool("Mark as fixed", "close_issue", {"number": number}, style="primary"),
             Action.prompt("Draft a reply", f"Draft a short status update for issue #{number}."),
         ],
-        theme=Theme(accent="#B91C1C") if issue.urgent else None,  # per-view override
+        theme=(  # per-view override, legible in light and dark
+            Theme(accent="#0B1628", accent_text="#FFFFFF", dark=Theme(accent="#F8FAFC", accent_text="#0B1628"))
+            if issue.urgent
+            else None
+        ),
     )
 ```
 

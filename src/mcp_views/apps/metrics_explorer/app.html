@@ -12,8 +12,8 @@
       .app {
         display: flex;
         flex-direction: column;
-        gap: 14px;
-        padding: 16px;
+        gap: 16px;
+        padding: 20px;
         max-width: 1100px;
         margin: 0 auto;
         transition: opacity 120ms ease;
@@ -30,14 +30,16 @@
       }
       h1 {
         margin: 0;
-        font-size: 18px;
+        font-size: 20px;
         font-weight: 650;
-        letter-spacing: -0.01em;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
       }
       h2 {
         margin: 0;
         font-size: 13px;
         font-weight: 600;
+        letter-spacing: -0.005em;
       }
       .subtitle {
         margin: 2px 0 0;
@@ -47,8 +49,8 @@
       .status {
         flex: none;
         font-size: 12px;
-        padding: 3px 10px;
-        border-radius: 999px;
+        padding: 2px 9px;
+        border-radius: 6px;
         background: var(--app-surface-2);
         color: var(--app-text-muted);
         white-space: nowrap;
@@ -101,8 +103,8 @@
       .filters {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 10px 12px;
-        padding: 12px;
+        gap: 12px 14px;
+        padding: 14px 16px;
         background: var(--app-surface);
         border: 1px solid var(--app-border);
         border-radius: var(--app-radius);
@@ -142,8 +144,8 @@
         border: 1px solid var(--app-border);
         background: var(--app-bg);
         color: var(--app-text-muted);
-        border-radius: 999px;
-        padding: 3px 11px;
+        border-radius: 6px;
+        padding: 3px 10px;
         font-size: 12px;
         cursor: pointer;
       }
@@ -155,7 +157,7 @@
       .kpis {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
+        gap: 12px;
       }
       .kpi,
       .card {
@@ -165,19 +167,24 @@
         box-shadow: var(--app-shadow);
       }
       .kpi {
-        padding: 12px;
+        padding: 14px 16px;
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 4px;
         min-width: 0;
       }
       .kpi-label {
-        font-size: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
         color: var(--app-text-muted);
       }
       .kpi-value {
-        font-size: 20px;
-        font-weight: 650;
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.022em;
         font-variant-numeric: tabular-nums;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -186,6 +193,7 @@
       .kpi-sub {
         font-size: 12px;
         color: var(--app-text-muted);
+        font-variant-numeric: tabular-nums;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -193,10 +201,10 @@
       .grid {
         display: grid;
         grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-        gap: 10px;
+        gap: 12px;
       }
       .card {
-        padding: 12px;
+        padding: 14px 16px;
         min-width: 0;
       }
       .card-head {
@@ -204,7 +212,7 @@
         align-items: baseline;
         justify-content: space-between;
         gap: 8px;
-        margin-bottom: 8px;
+        margin-bottom: 12px;
       }
       .card-note {
         font-size: 12px;
@@ -235,6 +243,7 @@
       .svg-muted {
         fill: var(--app-text-muted);
         font-size: 11px;
+        font-variant-numeric: tabular-nums;
       }
       .line {
         fill: none;
@@ -244,7 +253,7 @@
       }
       .area {
         fill: var(--app-accent);
-        opacity: 0.12;
+        opacity: 0.08;
       }
       .grid-line {
         stroke: var(--app-border);
@@ -276,9 +285,11 @@
         width: 100%;
         background: none;
         border: none;
-        padding: 6px 8px;
+        padding: 8px;
         font-weight: 600;
-        font-size: 12px;
+        font-size: 11px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
         color: var(--app-text-muted);
         text-align: inherit;
         cursor: pointer;
@@ -290,7 +301,7 @@
         content: " \2193";
       }
       td {
-        padding: 7px 8px;
+        padding: 9px 8px;
         border-bottom: 1px solid var(--app-border);
       }
       tbody tr {
@@ -305,10 +316,10 @@
       }
       .share-bar {
         display: inline-block;
-        height: 6px;
-        border-radius: 3px;
+        height: 4px;
+        border-radius: 2px;
         background: var(--app-accent);
-        opacity: 0.5;
+        opacity: 0.55;
         margin-right: 6px;
         vertical-align: middle;
       }
@@ -331,17 +342,18 @@
       }
       .btn {
         border: 1px solid var(--app-border);
-        background: var(--app-surface);
+        background: var(--app-bg);
         color: var(--app-text);
         border-radius: var(--app-radius-sm);
-        padding: 7px 12px;
+        padding: 7px 14px;
         font-size: 13px;
+        font-weight: 550;
         cursor: pointer;
       }
       .btn.primary {
-        background: var(--app-accent);
-        border-color: var(--app-accent);
-        color: var(--app-accent-contrast);
+        background: var(--app-primary);
+        border-color: var(--app-primary);
+        color: var(--app-primary-text);
       }
       .btn:disabled {
         opacity: 0.5;
@@ -747,15 +759,15 @@
               svgEl("text", { x: 0, y: y + rowHeight / 2 + 4, class: "svg-label" }, row.label)
             );
             group.appendChild(
-              svgEl("rect", { x: labelWidth, y: y + 5, width: barMax, height: rowHeight - 10, rx: 4, class: "bar-track" })
+              svgEl("rect", { x: labelWidth, y: y + 7, width: barMax, height: rowHeight - 14, rx: 2, class: "bar-track" })
             );
             group.appendChild(
               svgEl("rect", {
                 x: labelWidth,
-                y: y + 5,
+                y: y + 7,
                 width: barWidth.toFixed(1),
-                height: rowHeight - 10,
-                rx: 4,
+                height: rowHeight - 14,
+                rx: 2,
                 class: "bar" + (row.key === state.selectedKey ? " is-selected" : ""),
                 "data-key": row.key,
               })

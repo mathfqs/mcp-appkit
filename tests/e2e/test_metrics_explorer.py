@@ -144,7 +144,7 @@ def test_ac17_theme_toggle_updates_data_theme(host: Page) -> None:
     expect(html).to_have_attribute("data-theme", "dark", timeout=TIMEOUT_MS)
     wait_for_log(host, "out", "ui/notifications/host-context-changed", "notification")
     background = html.evaluate("el => el.style.getPropertyValue('--color-background-primary')")
-    assert background == "#14161b"
+    assert background == "#071324"
     host.get_by_test_id("theme-toggle").click()
     expect(html).to_have_attribute("data-theme", "light", timeout=TIMEOUT_MS)
 

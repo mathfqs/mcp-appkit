@@ -10,58 +10,65 @@
 :root {
   color-scheme: light;
   --app-bg: var(--color-background-primary, #ffffff);
-  --app-surface: var(--color-background-secondary, #f6f7f9);
-  --app-surface-2: var(--color-background-tertiary, #eceef2);
-  --app-text: var(--color-text-primary, #16181d);
-  --app-text-muted: var(--color-text-secondary, #5b6170);
-  --app-border: var(--color-border-primary, #dfe2e8);
-  --app-accent: var(--color-ring-primary, #3b5bdb);
-  --app-accent-soft: var(--color-background-info, #e7ecff);
+  --app-surface: var(--color-background-secondary, #f8fafc);
+  --app-surface-2: var(--color-background-tertiary, #f1f5f9);
+  --app-text: var(--color-text-primary, #0b1220);
+  --app-text-muted: var(--color-text-secondary, #475569);
+  --app-border: var(--color-border-primary, #e2e8f0);
+  --app-accent: var(--color-ring-primary, #2563eb);
+  --app-accent-soft: var(--color-background-info, #eff4ff);
   --app-accent-contrast: #ffffff;
-  --app-danger: var(--color-text-danger, #c92a2a);
-  --app-danger-bg: var(--color-background-danger, #fff0f0);
-  --app-warning: var(--color-text-warning, #8a5a00);
-  --app-warning-bg: var(--color-background-warning, #fff6e0);
-  --app-success: var(--color-text-success, #2b8a3e);
+  /* Primary actions: editorial ink by default; a Theme accent takes over (cards.js). */
+  --app-primary: #0b1628;
+  --app-primary-text: #ffffff;
+  --app-danger: var(--color-text-danger, #b42318);
+  --app-danger-bg: var(--color-background-danger, #fef3f2);
+  --app-warning: var(--color-text-warning, #b54708);
+  --app-warning-bg: var(--color-background-warning, #fffaeb);
+  --app-success: var(--color-text-success, #067647);
   --app-font: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   --app-font-mono: var(--font-mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace);
   --app-radius: var(--border-radius-md, 10px);
-  --app-radius-sm: var(--border-radius-sm, 6px);
-  --app-shadow: var(--shadow-sm, 0 1px 2px rgba(16, 24, 40, 0.06));
+  --app-radius-sm: var(--border-radius-sm, 8px);
+  --app-shadow: var(--shadow-sm, 0 1px 2px rgba(11, 22, 40, 0.04));
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --app-bg: var(--color-background-primary, #14161b);
-  --app-surface: var(--color-background-secondary, #1c1f26);
-  --app-surface-2: var(--color-background-tertiary, #262a33);
-  --app-text: var(--color-text-primary, #eceef3);
-  --app-text-muted: var(--color-text-secondary, #a2a8b6);
-  --app-border: var(--color-border-primary, #2f3440);
-  --app-accent: var(--color-ring-primary, #7c95ff);
-  --app-accent-soft: var(--color-background-info, #232c4d);
-  --app-accent-contrast: #0b0d12;
-  --app-danger: var(--color-text-danger, #ff8787);
-  --app-danger-bg: var(--color-background-danger, #3a1d1f);
-  --app-warning: var(--color-text-warning, #ffd166);
-  --app-warning-bg: var(--color-background-warning, #3a301a);
-  --app-success: var(--color-text-success, #69db7c);
-  --app-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.4));
+  --app-bg: var(--color-background-primary, #071324);
+  --app-surface: var(--color-background-secondary, #0d1b2f);
+  --app-surface-2: var(--color-background-tertiary, #13243d);
+  --app-text: var(--color-text-primary, #f8fafc);
+  --app-text-muted: var(--color-text-secondary, #94a3b8);
+  --app-border: var(--color-border-primary, #1e3352);
+  --app-accent: var(--color-ring-primary, #3b82f6);
+  --app-accent-soft: var(--color-background-info, #12284a);
+  --app-accent-contrast: #071324;
+  --app-primary: #f8fafc;
+  --app-primary-text: #0b1628;
+  --app-danger: var(--color-text-danger, #f09090);
+  --app-danger-bg: var(--color-background-danger, #2a1a28);
+  --app-warning: var(--color-text-warning, #e3b65f);
+  --app-warning-bg: var(--color-background-warning, #2a2619);
+  --app-success: var(--color-text-success, #5cc38f);
+  --app-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.24));
 }
 
 @media (prefers-color-scheme: dark) {
   /* Standalone fallback (no host theme yet). */
   :root:not([data-theme]) {
     color-scheme: dark;
-    --app-bg: #14161b;
-    --app-surface: #1c1f26;
-    --app-surface-2: #262a33;
-    --app-text: #eceef3;
-    --app-text-muted: #a2a8b6;
-    --app-border: #2f3440;
-    --app-accent: #7c95ff;
-    --app-accent-soft: #232c4d;
-    --app-accent-contrast: #0b0d12;
+    --app-bg: #071324;
+    --app-surface: #0d1b2f;
+    --app-surface-2: #13243d;
+    --app-text: #f8fafc;
+    --app-text-muted: #94a3b8;
+    --app-border: #1e3352;
+    --app-accent: #3b82f6;
+    --app-accent-soft: #12284a;
+    --app-accent-contrast: #071324;
+    --app-primary: #f8fafc;
+    --app-primary-text: #0b1628;
   }
 }
 
@@ -76,7 +83,8 @@ html {
   color: var(--app-text);
   font-family: var(--app-font);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }
 
