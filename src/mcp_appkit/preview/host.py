@@ -16,6 +16,8 @@ Hardening:
   `Host` header (blocks DNS rebinding).
 - Mutating `/api/*` endpoints require `Origin` equal to the host origin and a
   JSON body (blocks cross-site request forgery from other local pages).
+- The View is also served with `frame-ancestors <host origin>` (a second CSP
+  header), so only the host page can embed it.
 - `tools/call` coming from a View goes through `/api/app/tools/call`, which
   rejects tools whose `_meta.ui.visibility` excludes `"app"`. Calls made as the
   model go through `/api/tools/call`, which requires `"model"`.
@@ -67,6 +69,13 @@ class PreviewConfig:
     host_port: int
     sandbox_port: int
 
+    def __post_init__(self) -> None:
+        # The origins below go into HTTP headers (CSP frame-src / frame-ancestors),
+        # so the ports must be plain integers in range: nothing else can reach a header.
+        for port in (self.host_port, self.sandbox_port):
+            if type(port) is not int or not 0 < port <= 65535:
+                raise ValueError(f"invalid port: {port!r}")
+
     @classmethod
     def from_port(cls, port: int) -> PreviewConfig:
         return cls(host_port=port, sandbox_port=port + 1)
@@ -86,6 +95,11 @@ def host_page_csp(config: PreviewConfig) -> str:
         f"connect-src 'self'; frame-src {config.sandbox_origin}; base-uri 'none'; form-action 'none'; "
         "frame-ancestors 'none';"
     )
+
+
+def view_frame_ancestors_csp(config: PreviewConfig) -> str:
+    """The extra CSP sent with every View: only the host page origin may embed it."""
+    return f"frame-ancestors {config.host_origin};"
 
 
 _COMMON_HEADERS = {
@@ -264,7 +278,13 @@ def create_sandbox_app(client: PreviewClient, config: PreviewConfig) -> Starlett
         if csp.rejected:
             logger.warning("Ignored invalid CSP entries for %s: %s", uri, "; ".join(csp.rejected))
         headers = {**_COMMON_HEADERS, "Content-Security-Policy": csp.header}
-        return Response(resource.html, media_type="text/html; charset=utf-8", headers=headers)
+        response = Response(resource.html, media_type="text/html; charset=utf-8", headers=headers)
+        # A second policy, enforced together with the View CSP above (browsers apply every
+        # CSP header, so the effective policy is their intersection): only the host page may
+        # frame the View. Another page or tab cannot embed it and race the host to
+        # `ui/initialize`, where the View pins its parent origin.
+        response.headers.append("Content-Security-Policy", view_frame_ancestors_csp(config))
+        return response
 
     async def root(request: Request) -> Response:
         return PlainTextResponse("mcp-appkit preview sandbox origin", headers=_COMMON_HEADERS)

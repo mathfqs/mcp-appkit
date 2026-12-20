@@ -29,11 +29,14 @@ _NONE = "'none'"
 _SELF = "'self'"
 
 _LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+# `\Z`, not `$`: `$` also matches before a trailing newline, which would let
+# "https://example.com\n" through. `[0-9]`, not `\d`: `\d` matches non-ASCII digits,
+# which `int()` accepts but an HTTP header (latin-1) cannot carry.
 _SOURCE_RE = re.compile(
     r"^(?P<scheme>https?|wss?)://"
     rf"(?P<host>(?:\*\.)?{_LABEL}(?:\.{_LABEL})*)"
-    r"(?::(?P<port>\d{1,5}|\*))?"
-    r"(?P<path>/[A-Za-z0-9._~%/-]*)?$"
+    r"(?::(?P<port>[0-9]{1,5}|\*))?"
+    r"(?P<path>/[A-Za-z0-9._~%/-]*)?\Z"
 )
 
 

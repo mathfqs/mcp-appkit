@@ -17,7 +17,14 @@ from mcp.types import Tool
 
 from mcp_appkit.preview.__main__ import build_parser
 from mcp_appkit.preview.csp import SPEC_DEFAULT_CSP, build_csp, iframe_allow, validate_source
-from mcp_appkit.preview.host import PreviewConfig, bind_sockets, create_host_app, create_sandbox_app, host_page_csp
+from mcp_appkit.preview.host import (
+    PreviewConfig,
+    bind_sockets,
+    create_host_app,
+    create_sandbox_app,
+    host_page_csp,
+    view_frame_ancestors_csp,
+)
 from mcp_appkit.preview.mcp_client import (
     UI_EXTENSION_SETTINGS,
     AppResource,
@@ -36,6 +43,7 @@ CONFIG = PreviewConfig.from_port(8765)
 HOST = CONFIG.host_origin
 SANDBOX = CONFIG.sandbox_origin
 METRICS_URI = "ui://metrics-explorer/app.html"
+FRAME_ANCESTORS_CSP = "frame-ancestors http://127.0.0.1:8765;"
 
 
 # --------------------------------------------------------------------------- fixtures
@@ -82,6 +90,34 @@ def visibility_server() -> MCPServer:
         permissions=ResourcePermissions(camera={}, clipboard_write={}),
     )
     return MCPServer("visibility", extensions=[apps])
+
+
+TRAILING_NEWLINE_URI = "ui://trailing-newline/app.html"
+
+
+def trailing_newline_csp_server() -> MCPServer:
+    """A server whose declared CSP sources end in a newline (or carry non-ASCII port digits)."""
+    apps = Apps()
+
+    @apps.tool(resource_uri=TRAILING_NEWLINE_URI)
+    def show() -> str:
+        return "ok"
+
+    apps.add_html_resource(
+        TRAILING_NEWLINE_URI,
+        "<!doctype html><title>t</title>",
+        csp=ResourceCsp(
+            connect_domains=["https://example.com\n"],
+            resource_domains=[
+                "https://cdn.example.com\n",
+                "https://ok.example.com",
+                "https://example.com:\u0668\u0660",
+            ],
+            frame_domains=["https://embed.example.com\r\n"],
+            base_uri_domains=["https://base.example.com/\n"],
+        ),
+    )
+    return MCPServer("trailing-newline", extensions=[apps])
 
 
 @asynccontextmanager
@@ -191,7 +227,7 @@ async def test_ac10_sandbox_serves_view_with_spec_default_csp(metrics_server: MC
         response = await sandbox.get("/view", params={"uri": METRICS_URI})
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/html; charset=utf-8"
-    assert response.headers["content-security-policy"] == SPEC_DEFAULT_CSP
+    assert response.headers.get_list("content-security-policy") == [SPEC_DEFAULT_CSP, FRAME_ANCESTORS_CSP]
     assert SPEC_DEFAULT_CSP == (
         "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; media-src 'self' data:; connect-src 'none';"
@@ -218,7 +254,9 @@ async def test_declared_csp_is_sanitized() -> None:
     async with preview(visibility_server()) as (host, sandbox, _client):
         response = await sandbox.get("/view", params={"uri": "ui://visibility/app.html"})
         summary = (await host.get("/api/resource", params={"uri": "ui://visibility/app.html"})).json()
-    header = response.headers["content-security-policy"]
+    view_csp, frame_ancestors = response.headers.get_list("content-security-policy")
+    assert frame_ancestors == FRAME_ANCESTORS_CSP
+    header = view_csp
     assert "https://cdn.example.com" in header
     assert "connect-src https://api.example.com;" in header
     for bad in ("evil", "Set-Cookie", "unsafe-eval", "data: ", "javascript", "a.example.com", " * "):
@@ -227,6 +265,53 @@ async def test_declared_csp_is_sanitized() -> None:
     assert summary["csp"]["source"] == "content"
     assert len(summary["csp"]["rejected"]) == 7
     assert summary["allow"] == "camera; clipboard-write"
+
+
+async def test_view_is_framable_only_by_the_host_origin(metrics_server: MCPServer) -> None:
+    async with preview(metrics_server) as (_, sandbox, _client):
+        response = await sandbox.get("/view", params={"uri": METRICS_URI})
+    assert response.status_code == 200
+    policies = response.headers.get_list("content-security-policy")
+    assert len(policies) == 2  # two headers: the browser enforces both (intersection)
+    assert policies[0] == SPEC_DEFAULT_CSP  # AC10: the View CSP is unchanged
+    assert "frame-ancestors" not in policies[0]
+    assert policies[1] == FRAME_ANCESTORS_CSP
+    assert "frame-ancestors http://127.0.0.1:8765;" in policies[1]
+    assert view_frame_ancestors_csp(CONFIG) == f"frame-ancestors {CONFIG.host_origin};"
+
+
+@pytest.mark.parametrize("port", [0, -1, 65536, "8765", "8765\r\nX: y", 8765.0, True])
+def test_preview_config_rejects_ports_that_are_not_header_safe(port: Any) -> None:
+    with pytest.raises(ValueError, match="invalid port"):
+        PreviewConfig(host_port=port, sandbox_port=8766)
+    with pytest.raises(ValueError, match="invalid port"):
+        PreviewConfig(host_port=8765, sandbox_port=port)
+
+
+def test_preview_config_rejects_last_port() -> None:
+    with pytest.raises(ValueError, match="invalid port"):
+        PreviewConfig.from_port(65535)  # the sandbox would need 65536
+
+
+async def test_trailing_newline_csp_sources_never_cause_500() -> None:
+    async with preview(trailing_newline_csp_server()) as (host, sandbox, _client):
+        view = await sandbox.get("/view", params={"uri": TRAILING_NEWLINE_URI})
+        summary_response = await host.get("/api/resource", params={"uri": TRAILING_NEWLINE_URI})
+    assert view.status_code == 200
+    assert summary_response.status_code == 200
+    view_csp, frame_ancestors = view.headers.get_list("content-security-policy")
+    assert frame_ancestors == FRAME_ANCESTORS_CSP
+    # The bad sources are dropped; the policy falls back to the safe values for each directive.
+    assert "connect-src 'none';" in view_csp
+    assert "frame-src 'none';" in view_csp
+    assert "base-uri 'self';" in view_csp
+    assert "https://ok.example.com" in view_csp
+    for dropped in ("https://example.com", "cdn.example.com", "embed.example.com", "base.example.com"):
+        assert dropped not in view_csp, dropped
+    assert all(0x20 <= ord(ch) < 0x7F for ch in view_csp)
+    summary = summary_response.json()
+    assert summary["csp"]["header"] == view_csp
+    assert len(summary["csp"]["rejected"]) == 5
 
 
 # --------------------------------------------------------------------------- AC12: visibility enforcement
@@ -393,6 +478,11 @@ def test_valid_csp_sources(source: str) -> None:
         "https://example.com;script-src *",
         "https://example.com script-src",
         "https://example.com\nX: y",
+        "https://example.com\n",
+        "https://example.com/\n",
+        "https://example.com:443\n",
+        "https://example.com\r\n",
+        "https://example.com:\u0668\u0660",
         "https://example.com\x00",
         "https://a.example.com,https://b.example.com",
         "https://example.com:99999",
