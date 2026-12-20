@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import errno
+import socket
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -480,6 +481,9 @@ def test_bind_sockets_loopback_only_and_port_in_use() -> None:
         assert [s.getsockname()[:2] for s in host_sockets] == [("127.0.0.1", config.host_port)]
         assert {s.getsockname()[0] for s in sandbox_sockets} <= {"127.0.0.1", "::1"}
         assert sandbox_sockets[0].getsockname()[:2] == ("127.0.0.1", config.sandbox_port)
+        for sock in host_sockets + sandbox_sockets:  # already listening: a client can connect
+            with socket.create_connection(sock.getsockname()[:2], timeout=2):
+                pass
         with pytest.raises(OSError) as excinfo:  # noqa: PT011 - the message is OS-specific; errno is checked
             bind_sockets(config)
         in_use = {errno.EADDRINUSE, errno.EACCES, getattr(errno, "WSAEADDRINUSE", errno.EADDRINUSE)}

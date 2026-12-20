@@ -54,6 +54,7 @@ LOOPBACK = "127.0.0.1"
 LOOPBACK_V6 = "::1"
 _IPV6_UNAVAILABLE = {errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT, getattr(errno, "WSAEADDRNOTAVAIL", -1)}
 MAX_BODY_BYTES = 1_000_000
+LISTEN_BACKLOG = 2048  # uvicorn's default backlog
 
 _STATIC_FILES = {
     "host.js": "text/javascript; charset=utf-8",
@@ -276,6 +277,14 @@ def create_sandbox_app(client: PreviewClient, config: PreviewConfig) -> Starlett
 
 
 def _listen_socket(family: socket.AddressFamily, address: str, port: int) -> socket.socket:
+    """Return a socket bound to `address:port` and already listening.
+
+    Listening right away matters on POSIX: with SO_REUSEADDR (needed to restart
+    quickly over TIME_WAIT connections), Linux lets two sockets bind the same
+    address while neither listens, so a second preview on the same port would
+    go unnoticed. Once a socket listens, any other bind fails with EADDRINUSE.
+    uvicorn's `create_server(sock=...)` calls `listen()` again; that is harmless.
+    """
     sock = socket.socket(family, socket.SOCK_STREAM)
     try:
         if os.name != "nt":  # On Windows SO_REUSEADDR would allow another process to take the port.
@@ -283,6 +292,7 @@ def _listen_socket(family: socket.AddressFamily, address: str, port: int) -> soc
         if family == socket.AF_INET6:
             sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
         sock.bind((address, port))
+        sock.listen(LISTEN_BACKLOG)
     except BaseException:
         sock.close()
         raise
