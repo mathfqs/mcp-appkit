@@ -307,6 +307,8 @@ def test_brand_theme_tokens_apply_in_light_and_dark(gallery: Page) -> None:
     urgent = frame.locator('[data-card-id="issue-1042"]')
     regular_button = regular.get_by_role("button", name="Mark as fixed")
     urgent_button = urgent.get_by_role("button", name="Mark as fixed")
+    regular_reply = regular.get_by_role("button", name="Draft a reply")
+    urgent_reply = urgent.get_by_role("button", name="Draft a reply")
 
     if html.get_attribute("data-theme") == "dark":
         gallery.get_by_test_id("theme-toggle").click()
@@ -319,22 +321,33 @@ def test_brand_theme_tokens_apply_in_light_and_dark(gallery: Page) -> None:
     expect(regular).to_have_css("border-top-color", "rgb(217, 225, 236)")
     expect(regular).to_have_css("border-top-left-radius", "8px")
     expect(regular).to_have_css("font-family", re.compile("Inter"))
-    # The per-view Theme on the urgent card overrides only the accent tokens.
-    expect(urgent_button).to_have_css("background-color", "rgb(11, 22, 40)")
-    expect(urgent_button).to_have_css("color", "rgb(255, 255, 255)")
+    expect(regular_button).to_have_css("color", "rgb(255, 255, 255)")
+    # The per-view Theme on the urgent card overrides only its border: its actions match the sibling cards.
+    expect(urgent).to_have_css("border-top-color", "rgb(37, 99, 235)")
     expect(urgent).to_have_css("background-color", "rgb(255, 255, 255)")
+    expect(urgent_button).to_have_css("background-color", "rgb(37, 99, 235)")
+    expect(urgent_button).to_have_css("color", "rgb(255, 255, 255)")
+    for reply in (regular_reply, urgent_reply):
+        expect(reply).to_have_css("border-top-color", "rgb(226, 232, 240)")
+        expect(reply).to_have_css("background-color", "rgba(0, 0, 0, 0)")
 
     gallery.get_by_test_id("theme-toggle").click()
     expect(html).to_have_attribute("data-theme", "dark", timeout=TIMEOUT_MS)
     # Dark: the dark variant switches live, without a new tool call.
     expect(root).to_have_attribute("data-theme-mode", "dark")
-    expect(regular_button).to_have_css("background-color", "rgb(59, 130, 246)")
-    expect(regular_button).to_have_css("color", "rgb(7, 19, 36)")
+    # One dark primary on every card: #2563EB with white text (5.17:1), never a white or mid-blue button.
     expect(regular).to_have_css("background-color", "rgb(11, 22, 40)")
     expect(regular).to_have_css("color", "rgb(248, 250, 252)")
-    expect(urgent_button).to_have_css("background-color", "rgb(248, 250, 252)")
-    expect(urgent_button).to_have_css("color", "rgb(11, 22, 40)")
+    expect(regular).to_have_css("border-top-color", "rgb(30, 51, 82)")
     expect(urgent).to_have_css("background-color", "rgb(11, 22, 40)")
+    expect(urgent).to_have_css("border-top-color", "rgb(37, 99, 235)")
+    for button in (regular_button, urgent_button):
+        expect(button).to_have_css("background-color", "rgb(37, 99, 235)")
+        expect(button).to_have_css("color", "rgb(255, 255, 255)")
+    for reply in (regular_reply, urgent_reply):
+        expect(reply).to_have_css("border-top-color", "rgb(42, 67, 101)")
+        expect(reply).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+        expect(reply).to_have_css("color", "rgb(248, 250, 252)")
 
     # A tool action keeps the brand theme on the replaced view.
     regular_button.click()
@@ -343,6 +356,47 @@ def test_brand_theme_tokens_apply_in_light_and_dark(gallery: Page) -> None:
     expect(frame.get_by_test_id("status")).to_contain_text("Fixed")
     expect(root).to_have_attribute("data-theme-mode", "dark")
     expect(frame.get_by_test_id("card")).to_have_css("background-color", "rgb(11, 22, 40)")
+    gallery.get_by_test_id("theme-toggle").click()
+    expect(html).to_have_attribute("data-theme", "light", timeout=TIMEOUT_MS)
+
+
+def _srgb(css_color: str) -> tuple[float, float, float]:
+    """Channels (0 to 1) of a computed `rgb()`/`rgba()` or `color(srgb ...)` value."""
+    numbers = [float(n) for n in re.findall(r"[\d.]+", css_color)]
+    if css_color.startswith("color(srgb"):
+        return numbers[0], numbers[1], numbers[2]
+    return numbers[0] / 255, numbers[1] / 255, numbers[2] / 255
+
+
+def _contrast(first: str, second: str) -> float:
+    def luminance(css_color: str) -> float:
+        linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in _srgb(css_color)]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    high, low = sorted((luminance(first), luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_dark_mode_primary_and_avatar_contrast(gallery: Page) -> None:
+    frame = open_gallery(gallery)
+    html = frame.locator("html")
+    if html.get_attribute("data-theme") != "dark":
+        gallery.get_by_test_id("theme-toggle").click()
+    expect(html).to_have_attribute("data-theme", "dark", timeout=TIMEOUT_MS)
+    # The default dark theme and the host chrome share the brand dark primary: #2563EB, white text.
+    primary = frame.locator('[data-card-id="hero"]').get_by_role("button", name="Ask about cards")
+    expect(primary).to_have_css("background-color", "rgb(37, 99, 235)")
+    expect(primary).to_have_css("color", "rgb(255, 255, 255)")
+    call = gallery.get_by_test_id("call-tool")
+    expect(call).to_have_css("background-color", "rgb(37, 99, 235)")
+    expect(call).to_have_css("color", "rgb(255, 255, 255)")
+    secondary = frame.locator('[data-card-id="hero"]').get_by_role("button", name="Review a diff")
+    expect(secondary).to_have_css("border-top-color", "rgb(42, 67, 101)")
+    expect(secondary).to_have_css("color", "rgb(248, 250, 252)")
+    # Avatar initials (accent text on the accent-soft background) meet WCAG AA in dark mode.
+    avatar = frame.locator('[data-testid="avatar"]').filter(has_text="PG")
+    colors = avatar.evaluate("el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]")
+    assert _contrast(colors[0], colors[1]) >= 4.5, colors
     gallery.get_by_test_id("theme-toggle").click()
     expect(html).to_have_attribute("data-theme", "light", timeout=TIMEOUT_MS)
 

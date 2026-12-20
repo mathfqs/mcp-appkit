@@ -85,7 +85,7 @@ Need a fully custom UI? Write an `app.html` and inline the bridge with `mcp_view
 
 ### Theming without CSS
 
-`Theme` sets brand tokens in Python: `accent`, `accent_text`, `surface`, `surface_muted`, `text`, `border`, `radius` and `font_family`, plus optional `light` and `dark` variants that switch live with the host theme. Every token is optional; unset tokens keep the host's look.
+`Theme` sets brand tokens in Python: `accent`, `accent_text`, `surface`, `surface_muted`, `text`, `border`, `radius` and `font_family`, plus optional `light` and `dark` variants that switch live with the host theme. Every token is optional; unset tokens keep the host's look. Primary actions are ink in light mode and `#2563EB` with white text (5.17:1) in dark mode; an `accent` replaces both, so keep it dark enough for white text or set `accent_text`.
 
 ```python
 from mcp_views.cards import MCPViews, Theme
@@ -94,7 +94,7 @@ BRAND = Theme(
     accent="#2563EB",
     radius="8px",
     font_family='Inter, "Segoe UI", system-ui, sans-serif',
-    dark=Theme(accent="#3B82F6", accent_text="#071324", surface="#0B1628", text="#F8FAFC"),
+    dark=Theme(surface="#0B1628", text="#F8FAFC"),  # same #2563EB primary, white text
 )
 app = MCPViews("triage", theme=BRAND)
 ```
@@ -201,11 +201,8 @@ def show_issue(number: int) -> Card:
             Action.tool("Mark as fixed", "close_issue", {"number": number}, style="primary"),
             Action.prompt("Draft a reply", f"Draft a short status update for issue #{number}."),
         ],
-        theme=(  # per-view override, legible in light and dark
-            Theme(accent="#0B1628", accent_text="#FFFFFF", dark=Theme(accent="#F8FAFC", accent_text="#0B1628"))
-            if issue.urgent
-            else None
-        ),
+        # per-view override: a crisp blue border; the buttons stay the same as on every other card
+        theme=Theme(border="#2563EB") if issue.urgent else None,
     )
 ```
 

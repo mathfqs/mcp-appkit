@@ -11,7 +11,9 @@
   --accent: #2563eb;
   --accent-soft: #eff4ff;
   --primary: #0b1628;
+  --primary-hover: #232d3e;
   --primary-text: #ffffff;
+  --control-border: #e2e8f0;
   --danger: #b42318;
   --ok: #067647;
   --in: #1d4ed8;
@@ -34,11 +36,14 @@
   --muted: #94a3b8;
   --faint: #7c8ba1;
   --border: #1e3352;
-  --border-strong: #2a4368;
+  --border-strong: #3b5578;
   --accent: #3b82f6;
   --accent-soft: #12284a;
-  --primary: #f8fafc;
-  --primary-text: #0b1628;
+  /* Same primary as the card View in dark mode: #2563eb with white text (5.17:1). */
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-text: #ffffff;
+  --control-border: #2a4365;
   --danger: #f09090;
   --ok: #5cc38f;
   --in: #7fb0fa;
@@ -161,7 +166,7 @@ h2 .small {
 .segmented {
   display: inline-flex;
   padding: 2px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   background: var(--surface-2);
 }
@@ -180,7 +185,7 @@ h2 .small {
 .segmented button[aria-pressed="true"] {
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--border);
+  box-shadow: 0 0 0 1px var(--control-border);
   font-weight: 550;
 }
 
@@ -286,7 +291,7 @@ input[type="search"] {
   font-size: 13px;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   padding: 5px 9px;
 }
@@ -333,7 +338,7 @@ textarea {
   font-weight: 500;
   padding: 4px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
@@ -351,8 +356,8 @@ textarea {
 }
 
 .btn.primary:hover:not(:disabled) {
-  border-color: var(--primary);
-  opacity: 0.9;
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
 .btn.small {

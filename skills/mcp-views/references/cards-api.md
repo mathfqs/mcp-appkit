@@ -71,7 +71,7 @@ host theme (its style variables, or the built-in light/dark defaults).
 | `surface` | card background | color |
 | `surface_muted` | secondary backgrounds (tables, metrics, chips) | color |
 | `text` | primary text | color |
-| `border` | borders and dividers | color |
+| `border` | card borders and dividers (actions keep the shared control hairline) | color |
 | `radius` | card corners (small controls use 60%) | `0px` to `999px`, or `rem` (`0.75rem`) |
 | `font_family` | all text | up to 8 comma-separated names: letters, digits, spaces, hyphens, optionally in `"..."` or `'...'` |
 | `light`, `dark` | per-mode overrides | a `Theme` without its own `light`/`dark` |
@@ -87,7 +87,7 @@ BRAND = Theme(
     radius="12px",
     font_family="Inter, system-ui, sans-serif",
     light=Theme(surface="#FFFFFF", text="#0F172A"),
-    dark=Theme(accent="#60A5FA", surface="#0F172A", text="#E2E8F0"),
+    dark=Theme(surface="#0F172A", text="#E2E8F0"),  # keeps the #2563EB accent: white text, 5.17:1
 )
 
 app = MCPViews("shop", theme=BRAND)                    # every tool and the View default
