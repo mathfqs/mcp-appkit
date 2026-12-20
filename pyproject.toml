@@ -1,0 +1,70 @@
+[project]
+name = "mcp-appkit"
+version = "0.1.0"
+description = "Python starter kit for MCP Apps: an example server, a vanilla JS view bridge, a Node-free local preview host and contract tests."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Matheus Ferreira" }]
+requires-python = ">=3.11"
+keywords = ["mcp", "mcp-apps", "model-context-protocol", "llm", "ui"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = [
+    "mcp[cli]>=2.4,<3",
+    "pydantic>=2.7",
+    "starlette>=0.40",
+    "uvicorn>=0.30",
+]
+
+[project.urls]
+Repository = "https://github.com/mathfqs/mcp-appkit"
+
+[project.scripts]
+metrics-explorer = "mcp_appkit.apps.metrics_explorer.server:main"
+mcp-appkit-preview = "mcp_appkit.preview.__main__:main"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.27",
+    "pyright>=1.1.390",
+    "pytest>=8.3",
+    "pytest-base-url>=2.1",
+    "pytest-playwright>=0.6",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_appkit"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF", "C4", "PT"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+markers = ["e2e: end-to-end browser tests (Playwright, Chromium)"]
