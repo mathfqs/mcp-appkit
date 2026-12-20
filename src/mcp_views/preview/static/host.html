@@ -11,8 +11,13 @@
   <body>
     <header class="topbar">
       <div class="brand">
-        <span class="logo" aria-hidden="true"></span>
-        <strong>mcp-views preview</strong>
+        <svg class="logo" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+          <rect class="logo-frame" x="1" y="1" width="18" height="18" rx="4.5" />
+          <rect class="logo-pane" x="5" y="5" width="6.5" height="10" rx="1.25" />
+          <rect class="logo-accent" x="13" y="5" width="2.5" height="10" rx="1.25" />
+        </svg>
+        <span class="brand-name">mcp-views <span class="brand-sub">preview</span></span>
+        <span class="brand-divider" aria-hidden="true"></span>
         <span class="muted small" id="connection" data-testid="connection">Connecting...</span>
       </div>
       <div class="toolbar" role="toolbar" aria-label="Preview controls">

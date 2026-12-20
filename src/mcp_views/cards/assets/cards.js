@@ -37,8 +37,8 @@
 
   // Theme tokens -> the custom properties they set (theme.css / cards.css read them).
   var THEME_PROPERTIES = {
-    accent: ["--app-accent"],
-    accent_text: ["--app-accent-contrast"],
+    accent: ["--app-accent", "--app-primary"],
+    accent_text: ["--app-accent-contrast", "--app-primary-text"],
     surface: ["--app-bg"],
     surface_muted: ["--app-surface", "--app-surface-2"],
     text: ["--app-text"],
@@ -379,7 +379,7 @@
     var empty = testId(el("div", "mv-image-empty"), "image-empty");
     empty.setAttribute("role", "img");
     empty.setAttribute("aria-label", str(image.alt) || str(image.empty_label) || "No image");
-    empty.appendChild(el("span", "mv-image-empty-icon", "▢"));
+    empty.appendChild(el("span", "mv-image-empty-icon"));
     empty.appendChild(el("span", "mv-image-empty-label", image.empty_label || "No image"));
     return empty;
   }

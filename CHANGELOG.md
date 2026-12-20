@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- A sober default design system shared by the card View, the Metrics Explorer and the preview host:
+  white and slate surfaces in light mode, deep navy in dark mode, a single blue accent, hairline borders,
+  8 to 10 px radii, tabular numbers on metrics, tables and diffs, and tighter heading letter-spacing.
+- Primary actions use an ink color (`--app-primary`) by default; a `Theme` accent still drives them.
+- `status` cards drop the colored side stripe for a hairline card with a small state dot and a plain label.
+- Empty image placeholders are a clean surface with a small outline icon instead of a striped fill.
+- Preview host: a quieter top bar with a geometric inline SVG mark, small uppercase panel labels and
+  less visual weight around the rendered View.
+- Gallery: the hero card has no empty banner; empty-image and missing-avatar states move to two
+  compact "Empty states" cards; the brand `Theme` showcase uses navy, white and blue.
+- Screenshots in `docs/screenshots/` are regenerated.
+
 ## [0.2.0] - 2026-12-20
 
 The project is renamed from `mcp-appkit` to `mcp-views` and published to PyPI.

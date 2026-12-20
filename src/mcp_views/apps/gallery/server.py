@@ -57,24 +57,24 @@ app = MCPViews(
 _refreshes: dict[str, int] = {}
 
 BRAND_THEME = Theme(
-    accent="#0F766E",
+    accent="#2563EB",
     accent_text="#FFFFFF",
-    radius="14px",
-    font_family='"Trebuchet MS", "Segoe UI", system-ui, sans-serif',
-    light=Theme(surface="#FFFFFF", surface_muted="#F0FDFA", text="#0F172A", border="#99F6E4"),
+    radius="8px",
+    font_family='Inter, "Segoe UI", system-ui, sans-serif',
+    light=Theme(surface="#FFFFFF", surface_muted="#F5F8FC", text="#0B1628", border="#D9E1EC"),
     dark=Theme(
-        accent="#2DD4BF",
-        accent_text="#042F2E",
-        surface="#0B1F1E",
-        surface_muted="#123230",
-        text="#E6FFFA",
-        border="#1F4D49",
+        accent="#3B82F6",
+        accent_text="#071324",
+        surface="#0B1628",
+        surface_muted="#112036",
+        text="#F8FAFC",
+        border="#1E3352",
     ),
 )
 """A brand theme: tokens only, with light and dark variants. Unset tokens follow the host."""
 
-URGENT_THEME = Theme(accent="#B91C1C", dark=Theme(accent="#F87171", accent_text="#1F0A0A"))
-"""A per-view override: only the accent changes, everything else inherits the brand theme."""
+URGENT_THEME = Theme(accent="#0B1628", accent_text="#FFFFFF", dark=Theme(accent="#F8FAFC", accent_text="#0B1628"))
+"""A per-view override: an ink accent sets the urgent card apart, everything else inherits the brand theme."""
 
 _ISSUES: tuple[tuple[str, str, str, Literal["ok", "info", "warning", "error", "pending"], str, str], ...] = (
     ("1042", "Checkout fails on saved cards", "Payments", "error", "Urgent", "Reported 14 times today"),
@@ -90,10 +90,6 @@ def hero_card() -> Card:
         header="mcp-views 0.2",
         title="Declarative views for MCP Apps",
         subtitle="Typed Python in, a secure sandboxed View and a text fallback out.",
-        image=Image(
-            alt="Gallery banner", aspect_ratio="3:1", empty_label="Images render only from declared resourceDomains"
-        ),
-        badge=Badge(label="gallery", tone="info"),
         body=[
             Text(text="Every block on this page is a Pydantic model. The View renders it with DOM APIs only."),
         ],
@@ -186,24 +182,38 @@ def data_card() -> Card:
     )
 
 
-def empty_states_card() -> Card:
+def blocked_media_card() -> Card:
     return Card(
-        id="empty",
-        title="Empty states",
-        subtitle="Explicit placeholders, never broken images",
-        avatar=Avatar(src="https://images.example.com/u/1.png", alt="Blocked avatar", initials="BA"),
+        id="empty-media",
+        title="Blocked media",
+        subtitle="Undeclared image domains become explicit placeholders",
+        avatar=Avatar(src="https://images.example.com/u/1.png", alt="Blocked avatar", initials="BA", size="sm"),
         body=[
             Image(
                 src="https://images.example.com/cover.png?signature=temporary",
                 alt="Cover from an undeclared domain",
-                caption="This image URL is not in resourceDomains, so it is removed before it reaches the View.",
-                aspect_ratio="21:9",
+                caption="Not in resourceDomains, so the URL is removed before it reaches the View.",
+                aspect_ratio="3:1",
                 empty_label="Image unavailable",
             ),
+        ],
+    )
+
+
+def empty_data_card() -> Card:
+    return Card(
+        id="empty-data",
+        title="No data yet",
+        subtitle="Empty tables and timelines say so",
+        body=[
             Table(columns=["Item", "Qty"], rows=[], empty_label="No rows yet"),
             Timeline(items=[]),
         ],
     )
+
+
+def empty_states() -> Grid:
+    return Grid(title="Empty states", columns=2, items=[blocked_media_card(), empty_data_card()])
 
 
 def carousel() -> Carousel:
@@ -215,7 +225,6 @@ def carousel() -> Carousel:
                 id=f"slide-{index}",
                 title=title,
                 subtitle=f"Priority {priority}",
-                image=Image(alt=f"{title} cover", aspect_ratio="4:3"),
                 badge=Badge(label=f"#{priority}", tone="neutral"),
                 body=[Field(label="Price", value=f"${8 + priority}.00")],
                 actions=[Action.prompt("Compare", f"Compare {title} with similar notebooks.")],
@@ -255,7 +264,7 @@ def gallery(section: Section = "all") -> Stack:
             hero_card(),
             Grid(title="Status card states", columns=2, items=list(status_cards())),
             Grid(title="Native cards: fields, metrics, tables, lists", columns=2, items=[native_card(), data_card()]),
-            empty_states_card(),
+            empty_states(),
         ]
     if section in ("all", "compositions"):
         items.append(carousel())

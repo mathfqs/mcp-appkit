@@ -314,25 +314,27 @@ def test_brand_theme_tokens_apply_in_light_and_dark(gallery: Page) -> None:
     # Light: the tool-level brand Theme (base + light variant), applied as custom properties.
     expect(root).to_have_class(re.compile(r"\bmv-themed\b"))
     expect(root).to_have_attribute("data-theme-mode", "light")
-    expect(regular_button).to_have_css("background-color", "rgb(15, 118, 110)")
+    expect(regular_button).to_have_css("background-color", "rgb(37, 99, 235)")
     expect(regular).to_have_css("background-color", "rgb(255, 255, 255)")
-    expect(regular).to_have_css("border-top-color", "rgb(153, 246, 228)")
-    expect(regular).to_have_css("border-top-left-radius", "14px")
-    expect(regular).to_have_css("font-family", re.compile("Trebuchet MS"))
-    # The per-view Theme on the urgent card overrides only the accent.
-    expect(urgent_button).to_have_css("background-color", "rgb(185, 28, 28)")
+    expect(regular).to_have_css("border-top-color", "rgb(217, 225, 236)")
+    expect(regular).to_have_css("border-top-left-radius", "8px")
+    expect(regular).to_have_css("font-family", re.compile("Inter"))
+    # The per-view Theme on the urgent card overrides only the accent tokens.
+    expect(urgent_button).to_have_css("background-color", "rgb(11, 22, 40)")
+    expect(urgent_button).to_have_css("color", "rgb(255, 255, 255)")
     expect(urgent).to_have_css("background-color", "rgb(255, 255, 255)")
 
     gallery.get_by_test_id("theme-toggle").click()
     expect(html).to_have_attribute("data-theme", "dark", timeout=TIMEOUT_MS)
     # Dark: the dark variant switches live, without a new tool call.
     expect(root).to_have_attribute("data-theme-mode", "dark")
-    expect(regular_button).to_have_css("background-color", "rgb(45, 212, 191)")
-    expect(regular_button).to_have_css("color", "rgb(4, 47, 46)")
-    expect(regular).to_have_css("background-color", "rgb(11, 31, 30)")
-    expect(regular).to_have_css("color", "rgb(230, 255, 250)")
-    expect(urgent_button).to_have_css("background-color", "rgb(248, 113, 113)")
-    expect(urgent).to_have_css("background-color", "rgb(11, 31, 30)")
+    expect(regular_button).to_have_css("background-color", "rgb(59, 130, 246)")
+    expect(regular_button).to_have_css("color", "rgb(7, 19, 36)")
+    expect(regular).to_have_css("background-color", "rgb(11, 22, 40)")
+    expect(regular).to_have_css("color", "rgb(248, 250, 252)")
+    expect(urgent_button).to_have_css("background-color", "rgb(248, 250, 252)")
+    expect(urgent_button).to_have_css("color", "rgb(11, 22, 40)")
+    expect(urgent).to_have_css("background-color", "rgb(11, 22, 40)")
 
     # A tool action keeps the brand theme on the replaced view.
     regular_button.click()
@@ -340,7 +342,7 @@ def test_brand_theme_tokens_apply_in_light_and_dark(gallery: Page) -> None:
     expect(frame.get_by_test_id("card-title")).to_have_text("Search ignores accents")
     expect(frame.get_by_test_id("status")).to_contain_text("Fixed")
     expect(root).to_have_attribute("data-theme-mode", "dark")
-    expect(frame.get_by_test_id("card")).to_have_css("background-color", "rgb(11, 31, 30)")
+    expect(frame.get_by_test_id("card")).to_have_css("background-color", "rgb(11, 22, 40)")
     gallery.get_by_test_id("theme-toggle").click()
     expect(html).to_have_attribute("data-theme", "light", timeout=TIMEOUT_MS)
 

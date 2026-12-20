@@ -95,13 +95,13 @@ async def test_gallery_contract(mode: str) -> None:
     # The brand showcase carries a tool-level Theme (light and dark) and a per-view override.
     brand = results[4].structured_content
     assert brand is not None
-    assert brand["theme"]["accent"] == "#0F766E"
-    assert brand["theme"]["dark"]["surface"] == "#0B1F1E"
-    assert '"theme": {"accent": "#B91C1C"' in json.dumps(brand["view"])
-    assert "#0F766E" not in text_of(results[4])
+    assert brand["theme"]["accent"] == "#2563EB"
+    assert brand["theme"]["dark"]["surface"] == "#0B1628"
+    assert '"theme": {"accent": "#0B1628"' in json.dumps(brand["view"])
+    assert "#2563EB" not in text_of(results[4])
     triaged = results[5].structured_content
     assert triaged is not None
-    assert triaged["theme"]["accent"] == "#0F766E"
+    assert triaged["theme"]["accent"] == "#2563EB"
 
 
 async def test_gallery_app_only_tools() -> None:
