@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mcp-views preview</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/static/host.css" />
+    <script src="/static/host.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"></span>
+        <strong>mcp-views preview</strong>
+        <span class="muted small" id="connection" data-testid="connection">Connecting...</span>
+      </div>
+      <div class="toolbar" role="toolbar" aria-label="Preview controls">
+        <div class="segmented" role="group" aria-label="Render mode">
+          <button type="button" id="mode-view" data-testid="mode-view" aria-pressed="true">View</button>
+          <button type="button" id="mode-text" data-testid="mode-text" aria-pressed="false">Text fallback</button>
+        </div>
+        <button type="button" class="btn" id="reload-view" data-testid="reload-view" disabled
+          title="Restart the server connection, re-read the ui:// resource and remount the View">
+          Reload view
+        </button>
+        <span class="pill" id="watch-state" data-testid="watch-state" hidden></span>
+        <button type="button" class="btn" id="theme-toggle" data-testid="theme-toggle" aria-pressed="false">
+          Dark theme
+        </button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="Tool controls">
+        <section class="panel">
+          <h2>Tool</h2>
+          <label class="field" for="tool-select">Tool with a UI resource</label>
+          <select id="tool-select" data-testid="tool-select"></select>
+          <p class="muted small" id="tool-description" data-testid="tool-description"></p>
+          <dl class="meta" id="tool-meta" data-testid="tool-meta"></dl>
+          <label class="field" for="tool-args">Arguments (JSON object)</label>
+          <textarea id="tool-args" data-testid="tool-args" rows="6" spellcheck="false" disabled></textarea>
+          <p class="error small" id="args-error" data-testid="args-error" hidden></p>
+          <label class="check">
+            <input type="checkbox" id="hold-result" data-testid="hold-result" />
+            Hold the result until I click Deliver
+          </label>
+          <div class="buttons">
+            <button type="button" class="btn primary" id="call-tool" data-testid="call-tool" disabled>Call tool</button>
+            <button type="button" class="btn" id="deliver" data-testid="deliver" disabled>Deliver</button>
+            <button type="button" class="btn" id="cancel" data-testid="cancel" disabled>Cancel</button>
+            <button type="button" class="btn" id="teardown" data-testid="teardown" disabled>Teardown</button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Resource</h2>
+          <dl class="meta" id="resource-meta" data-testid="resource-meta"></dl>
+        </section>
+        <section class="panel">
+          <h2>Server</h2>
+          <dl class="meta" id="server-meta" data-testid="server-meta"></dl>
+        </section>
+      </aside>
+
+      <main class="main">
+        <section class="panel view-panel">
+          <div class="view-head">
+            <h2 id="view-heading">View</h2>
+            <span class="muted small" id="view-generation" data-testid="view-generation"></span>
+            <span class="muted small push" id="view-state" data-testid="view-state">No view mounted</span>
+          </div>
+          <p class="error small" id="reload-error" data-testid="reload-error" hidden></p>
+          <div class="view-container" id="view-container" data-testid="view-container" data-generation="0">
+            <p class="muted placeholder" id="view-placeholder">Pick a tool and click "Call tool" to render its UI.</p>
+          </div>
+          <div class="text-fallback" id="text-fallback-panel" data-testid="text-fallback-panel" hidden>
+            <p class="muted small" id="text-fallback-note" data-testid="text-fallback-note">
+              What a text-only MCP client (and the model) receives: the text items of the tool result's content.
+            </p>
+            <pre id="text-fallback" data-testid="text-fallback">Call a tool to see its text fallback.</pre>
+          </div>
+        </section>
+
+        <div class="panels">
+          <section class="panel">
+            <h2>Tool Input</h2>
+            <pre id="panel-tool-input" data-testid="panel-tool-input">-</pre>
+          </section>
+          <section class="panel">
+            <h2>Tool Result</h2>
+            <pre id="panel-tool-result" data-testid="panel-tool-result">-</pre>
+          </section>
+          <section class="panel">
+            <h2>Messages <span class="muted small">ui/message</span></h2>
+            <ol class="entries" id="panel-messages" data-testid="panel-messages"></ol>
+          </section>
+          <section class="panel">
+            <h2>Model Context <span class="muted small">ui/update-model-context</span></h2>
+            <ol class="entries" id="panel-model-context" data-testid="panel-model-context"></ol>
+          </section>
+          <section class="panel wide">
+            <h2>Logs <span class="muted small">notifications/message</span></h2>
+            <ol class="entries" id="panel-logs" data-testid="panel-logs"></ol>
+          </section>
+        </div>
+      </main>
+
+      <aside class="panel inspector" aria-label="JSON-RPC inspector" data-testid="inspector">
+        <div class="view-head">
+          <h2>Inspector <span class="muted small">postMessage + JSON-RPC</span></h2>
+          <span class="muted small push" id="inspector-count" data-testid="inspector-count">0 events</span>
+        </div>
+        <div class="inspector-controls">
+          <input type="search" id="inspector-filter" data-testid="inspector-filter" placeholder="Filter events"
+            aria-label="Filter events" spellcheck="false" />
+          <select id="inspector-direction" data-testid="inspector-direction" aria-label="Direction">
+            <option value="all">All</option>
+            <option value="in">View to Host</option>
+            <option value="out">Host to View</option>
+            <option value="rpc">Host to Server</option>
+          </select>
+          <button type="button" class="btn small" id="clear-log" data-testid="clear-log">Clear</button>
+        </div>
+        <ol class="log" id="message-log" data-testid="message-log"></ol>
+      </aside>
+    </div>
+  </body>
+</html>

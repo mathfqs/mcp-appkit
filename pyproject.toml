@@ -1,21 +1,40 @@
 [project]
-name = "mcp-appkit"
-version = "0.1.0"
-description = "Python starter kit for MCP Apps: an example server, a vanilla JS view bridge, a Node-free local preview host and contract tests."
+name = "mcp-views"
+version = "0.2.0"
+description = "Declarative, secure-by-default views for MCP Apps in Python: typed cards, a vanilla JS bridge, a Node-free preview host and an agent skill."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Matheus Ferreira" }]
 requires-python = ">=3.11"
-keywords = ["mcp", "mcp-apps", "model-context-protocol", "llm", "ui"]
+keywords = [
+    "mcp",
+    "mcp-apps",
+    "model-context-protocol",
+    "llm",
+    "ai-agents",
+    "ui",
+    "cards",
+    "pydantic",
+    "preview",
+    "claude",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Framework :: Pydantic :: 2",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
+    "Programming Language :: JavaScript",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development :: User Interfaces",
     "Typing :: Typed",
 ]
 dependencies = [
@@ -26,11 +45,14 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/mathfqs/mcp-appkit"
+Homepage = "https://github.com/mathfqs/mcp-views"
+Repository = "https://github.com/mathfqs/mcp-views"
+Issues = "https://github.com/mathfqs/mcp-views/issues"
+Changelog = "https://github.com/mathfqs/mcp-views/blob/main/CHANGELOG.md"
 
 [project.scripts]
-metrics-explorer = "mcp_appkit.apps.metrics_explorer.server:main"
-mcp-appkit-preview = "mcp_appkit.preview.__main__:main"
+mcp-views = "mcp_views.cli:main"
+metrics-explorer = "mcp_views.apps.metrics_explorer.server:main"
 
 [dependency-groups]
 dev = [
@@ -47,7 +69,23 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/mcp_appkit"]
+packages = ["src/mcp_views"]
+
+[tool.hatch.build.targets.wheel.force-include]
+# The public agent skill ships inside the wheel so `uvx mcp-views skill install` works without a clone.
+"skills/mcp-views" = "mcp_views/_skills/mcp-views"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/mcp_views",
+    "skills",
+    "tests",
+    "sdd",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "llms.txt",
+]
 
 [tool.ruff]
 line-length = 120

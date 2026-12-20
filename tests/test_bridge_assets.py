@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from mcp_appkit import ui
-from mcp_appkit.apps.metrics_explorer.server import APP_HTML_PATH
+from mcp_views import __version__, ui
+from mcp_views.apps.metrics_explorer.server import APP_HTML_PATH
+from mcp_views.cards import render_card_app_html
 
 PREVIEW_STATIC = Path(ui.__file__).parent / "preview" / "static"
 BRIDGE = ui.BRIDGE_JS.read_text(encoding="utf-8")
@@ -16,6 +17,8 @@ THEME = ui.THEME_CSS.read_text(encoding="utf-8")
 APP_HTML = APP_HTML_PATH.read_text(encoding="utf-8")
 HOST_JS = (PREVIEW_STATIC / "host.js").read_text(encoding="utf-8")
 HOST_HTML = (PREVIEW_STATIC / "host.html").read_text(encoding="utf-8")
+CARDS_JS = (Path(ui.__file__).parent / "cards" / "assets" / "cards.js").read_text(encoding="utf-8")
+CARD_VIEW_HTML = render_card_app_html(resource_domains=["https://img.example.com"])
 
 
 # --------------------------------------------------------------------------- ui.py
@@ -136,6 +139,7 @@ def test_bridge_message_validation() -> None:
 
 def test_bridge_open_link_only_http() -> None:
     assert 'parsed.protocol !== "http:" && parsed.protocol !== "https:"' in BRIDGE
+    assert "if (parsed.username || parsed.password)" in BRIDGE
 
 
 # --------------------------------------------------------------------------- no innerHTML anywhere
@@ -145,7 +149,14 @@ DOM_SINKS = re.compile(r"\.(?:inner|outer)HTML\b|insertAdjacentHTML|document\.wr
 
 @pytest.mark.parametrize(
     ("name", "source"),
-    [("bridge.js", BRIDGE), ("app.html", APP_HTML), ("host.js", HOST_JS), ("host.html", HOST_HTML)],
+    [
+        ("bridge.js", BRIDGE),
+        ("app.html", APP_HTML),
+        ("host.js", HOST_JS),
+        ("host.html", HOST_HTML),
+        ("cards.js", CARDS_JS),
+        ("card view", CARD_VIEW_HTML),
+    ],
 )
 def test_no_html_injection_sinks(name: str, source: str) -> None:
     assert DOM_SINKS.search(source) is None, f"{name} uses an HTML/JS injection sink"
@@ -181,6 +192,7 @@ def test_host_gates_messages_until_initialized() -> None:
 
 def test_host_open_link_only_http() -> None:
     assert 'url.protocol !== "http:" && url.protocol !== "https:"' in HOST_JS
+    assert "if (url.username || url.password)" in HOST_JS
     assert '"noopener,noreferrer"' in HOST_JS
 
 
@@ -191,3 +203,30 @@ def test_host_proxies_view_tool_calls_through_app_endpoint() -> None:
 def test_host_page_has_no_inline_script() -> None:
     # The host page CSP is script-src 'self'; inline scripts would be blocked.
     assert re.search(r"<script(?![^>]*\bsrc=)[^>]*>", HOST_HTML) is None
+
+
+# --------------------------------------------------------------------------- v0.2
+
+
+def test_bridge_version_is_filled_from_the_package() -> None:
+    assert 'BRIDGE_VERSION = "__MCP_VIEWS_VERSION__"' in BRIDGE
+    inlined = ui.bridge_script()
+    assert "__MCP_VIEWS_VERSION__" not in inlined
+    assert f'BRIDGE_VERSION = "{__version__}"' in inlined
+
+
+def test_card_view_has_no_external_urls() -> None:
+    # Only the configured resource domain appears, inside the inert JSON config.
+    assert re.findall(r"https?://[^\"'\s<]+", CARD_VIEW_HTML) == ["https://img.example.com"]
+    assert CARD_VIEW_HTML.count("<script>") == 2  # bridge + cards.js (the config is application/json)
+
+
+def test_host_inspector_and_text_fallback() -> None:
+    for testid in ("inspector-filter", "inspector-direction", "clear-log", "mode-view", "mode-text", "reload-view"):
+        assert f'data-testid="{testid}"' in HOST_HTML, testid
+    assert 'inspect("rpc"' in HOST_JS
+    assert 'rpc("/api/reload", {})' in HOST_JS
+    assert 'api("/api/reload-state")' in HOST_JS
+    # The text fallback is written with textContent, from the text items only.
+    assert 'item.type === "text"' in HOST_JS
+    assert "node.textContent = parts.length" in HOST_JS

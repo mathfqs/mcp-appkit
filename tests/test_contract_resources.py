@@ -8,7 +8,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.types import TextResourceContents
 
-from mcp_appkit.apps.metrics_explorer.server import RESOURCE_URI
+from mcp_views.apps.metrics_explorer.server import RESOURCE_URI
 from tests.helpers import connect
 
 pytestmark = pytest.mark.anyio

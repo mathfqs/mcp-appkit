@@ -15,7 +15,7 @@ jobs:
   test:
     name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -60,3 +60,29 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  wheel:
+    name: Wheel build and uvx smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Run the CLI from the built wheel (no source tree)
+        working-directory: ${{ runner.temp }}
+        run: |
+          wheel=$(ls "$GITHUB_WORKSPACE"/dist/*.whl)
+          uvx --no-cache --from "$wheel" mcp-views --help
+          uvx --no-cache --from "$wheel" mcp-views --version
+          uvx --no-cache --from "$wheel" mcp-views skill install --dir . --target agents
+          test -f .agents/skills/mcp-views/SKILL.md
+          uvx --no-cache --from "$wheel" mcp-views new smoke-app --card --dir smoke-app
+          test -f smoke-app/src/smoke_app/server.py

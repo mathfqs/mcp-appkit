@@ -1,0 +1,45 @@
+# mcp-views
+
+> Declarative, secure-by-default views for MCP Apps in Python. Tools return typed Pydantic cards (Card, Carousel, Stack, Grid, Diff, Table, Timeline, Action), styled with validated `Theme` brand tokens (light and dark variants, no CSS); mcp-views renders them in a self-contained, sandboxed HTML View and writes an automatic text fallback for text-only clients and the model. Includes a Node-free local preview host with a JSON-RPC inspector, a text-fallback simulator and hot reload. Python 3.11+, MIT. Install with `uv add mcp-views` or `pip install mcp-views`; try with `uvx mcp-views gallery`.
+
+Coding agents: compose `mcp_views.cards` models instead of writing HTML, CSS or JavaScript. Install the bundled skill with `uvx mcp-views skill install` (Claude Code) or `uvx mcp-views skill install --target agents`.
+
+## Agent skill
+
+- [SKILL.md](https://github.com/mathfqs/mcp-views/blob/main/skills/mcp-views/SKILL.md): when and how to use mcp-views, the 15-line pattern, safety rules, checklist
+- [Cards API reference](https://github.com/mathfqs/mcp-views/blob/main/skills/mcp-views/references/cards-api.md): every model, field, action and composition; `Theme` tokens and precedence; `card_result`, `MCPViews`
+- [Security, CSP and media](https://github.com/mathfqs/mcp-views/blob/main/skills/mcp-views/references/security-csp.md): resourceDomains, media policy, text fallback, tool visibility
+- [CLI and preview host](https://github.com/mathfqs/mcp-views/blob/main/skills/mcp-views/references/cli-preview.md): `preview`, `gallery`, `new`, `skill install`, inspector, hot reload
+
+## API
+
+- [mcp_views.cards](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/cards/__init__.py): public exports (`MCPViews`, `Card`, `Action`, `card_result`, ...)
+- [Models](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/cards/models.py): Pydantic v2 card, block, action and composition models; `Theme` and `merge_themes`
+- [MCPViews](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/cards/app.py): `@app.card_tool`, `app.result`, `app.server`, `app.run`
+- [Results and View HTML](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/cards/render.py): `card_result`, `render_card_app_html`
+- [Text fallback](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/cards/text.py): `render_text_fallback`
+- [Media policy](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/cards/media.py): `media_url_allowed`, `sanitize_media`
+- [Hand-written views](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/ui.py): `load_app_html` with the inlined bridge (`bridge/bridge.js`) and theme
+
+## CLI
+
+- [cli.py](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/cli.py): `mcp-views preview --stdio CMD | --http URL [--port] [--open] [--watch PATH ...]`, `mcp-views gallery`, `mcp-views new NAME [--card]`, `mcp-views skill install`
+- [Preview host](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/preview/host.py): dual-origin loopback host, CSP, CSRF, visibility enforcement, reload API
+
+## Examples
+
+- [Gallery](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/apps/gallery/server.py): every primitive, composition, variant and action; `show_brand_theme` shows a custom `Theme` with light and dark variants
+- [Catalog](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/apps/catalog/server.py): book catalog and release diff with prompt, tool and link actions, signed cover URLs
+- [Metrics Explorer](https://github.com/mathfqs/mcp-views/blob/main/src/mcp_views/apps/metrics_explorer/server.py): hand-written View with charts, filters and drill-down
+
+## Specs
+
+- [Constitution](https://github.com/mathfqs/mcp-views/blob/main/sdd/constituicao.md): principles and security invariants
+- [0002 cards and PyPI (v0.2)](https://github.com/mathfqs/mcp-views/blob/main/sdd/specs/0002-cards-pypi/spec.md): requirements and acceptance criteria
+- [0001 MVP (v0.1)](https://github.com/mathfqs/mcp-views/blob/main/sdd/specs/0001-mvp/spec.md): the original protocol, preview host and contract tests
+
+## Optional
+
+- [README](https://github.com/mathfqs/mcp-views/blob/main/README.md)
+- [CHANGELOG](https://github.com/mathfqs/mcp-views/blob/main/CHANGELOG.md)
+- [MCP Apps specification](https://modelcontextprotocol.io/specification/draft/extensions/apps)

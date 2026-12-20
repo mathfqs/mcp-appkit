@@ -9,8 +9,8 @@ from mcp.server.apps import Apps
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 
-from mcp_appkit.apps.metrics_explorer.models import ExplorerState, MetricDetail
-from mcp_appkit.apps.metrics_explorer.server import RESOURCE_URI, build_server
+from mcp_views.apps.metrics_explorer.models import ExplorerState, MetricDetail
+from mcp_views.apps.metrics_explorer.server import RESOURCE_URI, build_server
 from tests.helpers import connect
 
 pytestmark = pytest.mark.anyio
