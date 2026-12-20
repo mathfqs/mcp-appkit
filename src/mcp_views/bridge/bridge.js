@@ -24,7 +24,7 @@
  *   the parent is opaque, "null"). Later messages from another origin are
  *   ignored and outgoing messages target that origin instead of "*".
  * - Before the handshake completes only the initialize response is processed.
- * - openLink() accepts only http: and https: URLs.
+ * - openLink() accepts only http: and https: URLs without embedded credentials.
  */
 (function () {
   "use strict";
@@ -447,6 +447,9 @@
         }
         if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
           throw BridgeError("Only http: and https: links can be opened.", -32602);
+        }
+        if (parsed.username || parsed.password) {
+          throw BridgeError("Links with embedded credentials cannot be opened.", -32602);
         }
         return request("ui/open-link", { url: parsed.href });
       });

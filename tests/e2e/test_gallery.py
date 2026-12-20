@@ -108,6 +108,54 @@ def test_link_action_opens_http_url_with_noopener(gallery: Page) -> None:
     assert gallery.evaluate("() => window.__opened.length") == 1
 
 
+CREDENTIALED_URL = "https://user:pass@example.com/"
+
+# A crafted card result the Python models would refuse (credentialed link), delivered by the host page
+# straight to the View, so the client-side checks in cards.js, bridge.js and host.js are exercised on their own.
+DELIVER_LINKS = """(credentialed) => {
+  const frame = document.getElementById('view-frame');
+  const action = (label, href) => ({type: 'action', kind: 'link', label, style: 'secondary', arguments: {}, href});
+  const view = {type: 'card', title: 'Links', variant: 'native', body: [], priority: 0,
+    actions: [action('Safe link', 'https://example.com/'), action('Credentialed link', credentialed)]};
+  frame.contentWindow.postMessage({jsonrpc: '2.0', method: 'ui/notifications/tool-result',
+    params: {content: [], structuredContent: {kind: 'mcp-views/cards', version: 1, view}}},
+    new URL(frame.src).origin);
+}"""
+
+
+def test_link_actions_reject_credentialed_urls(gallery: Page) -> None:
+    frame = open_gallery(gallery)
+    gallery.evaluate(DELIVER_LINKS, CREDENTIALED_URL)
+    expect(frame.get_by_test_id("card-title")).to_have_text("Links", timeout=TIMEOUT_MS)
+
+    # cards.js refuses the credentialed link before it reaches the bridge or the host.
+    frame.get_by_role("button", name="Credentialed link").click()
+    expect(frame.get_by_test_id("action-status")).to_have_text(
+        "Only http and https links without credentials can be opened."
+    )
+    expect(gallery.locator('#message-log > li[data-method="ui/open-link"]')).to_have_count(0)
+
+    # A normal https link still opens.
+    frame.get_by_role("button", name="Safe link").click()
+    inspector_entry(gallery, "out", "ui/open-link", "response")
+    assert gallery.evaluate("() => window.__opened") == [["https://example.com/", "_blank", "noopener,noreferrer"]]
+
+    html = frame.locator("html")
+    message = html.evaluate(
+        "(_html, url) => window.McpAppBridge.openLink(url).then(() => 'opened', e => e.message)", CREDENTIALED_URL
+    )
+    assert message == "Links with embedded credentials cannot be opened."
+
+    # A View that bypasses cards.js and the bridge is still refused by the host.
+    html.evaluate(
+        """(_html, url) => window.parent.postMessage({jsonrpc: '2.0', id: 'raw-credentials', method: 'ui/open-link',
+            params: {url}}, '*')""",
+        CREDENTIALED_URL,
+    )
+    inspector_entry(gallery, "out", "ui/open-link", "error", contains="embedded credentials")
+    assert gallery.evaluate("() => window.__opened.length") == 1
+
+
 def test_inspector_filters_expands_and_clears(gallery: Page) -> None:
     open_gallery(gallery)
     inspector_entry(gallery, "out", "ui/notifications/tool-result", "notification")

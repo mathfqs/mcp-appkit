@@ -139,6 +139,7 @@ def test_bridge_message_validation() -> None:
 
 def test_bridge_open_link_only_http() -> None:
     assert 'parsed.protocol !== "http:" && parsed.protocol !== "https:"' in BRIDGE
+    assert "if (parsed.username || parsed.password)" in BRIDGE
 
 
 # --------------------------------------------------------------------------- no innerHTML anywhere
@@ -191,6 +192,7 @@ def test_host_gates_messages_until_initialized() -> None:
 
 def test_host_open_link_only_http() -> None:
     assert 'url.protocol !== "http:" && url.protocol !== "https:"' in HOST_JS
+    assert "if (url.username || url.password)" in HOST_JS
     assert '"noopener,noreferrer"' in HOST_JS
 
 

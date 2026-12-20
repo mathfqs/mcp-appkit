@@ -17,7 +17,7 @@
  * - Outgoing messages always target the sandbox origin, never "*".
  * - tools/call from the View goes to /api/app/tools/call, where the server side
  *   rejects tools whose visibility excludes "app".
- * - ui/open-link only opens http: and https: URLs, with noopener.
+ * - ui/open-link only opens http: and https: URLs without credentials, with noopener.
  * - All untrusted data is rendered with textContent, never innerHTML.
  *
  * v0.2 tools for developers:
@@ -564,6 +564,10 @@
         }
         if (url.protocol !== "http:" && url.protocol !== "https:") {
           respondError(view, id, -32602, "Only http: and https: URLs can be opened");
+          return;
+        }
+        if (url.username || url.password) {
+          respondError(view, id, -32602, "URLs with embedded credentials cannot be opened");
           return;
         }
         window.open(url.href, "_blank", "noopener,noreferrer");

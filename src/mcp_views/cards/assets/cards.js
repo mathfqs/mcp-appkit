@@ -11,7 +11,7 @@
  * - Media (Avatar.src, Image.src) is rendered only if it is an http(s) URL whose
  *   origin matches the view's CSP resourceDomains (the same rules as the server,
  *   in mcp_views/cards/media.py); otherwise an explicit placeholder is shown.
- * - Link actions accept http: and https: only, and go through ui/open-link
+ * - Link actions accept http: and https: only (no embedded credentials), and go through ui/open-link
  *   (the host opens them with noopener,noreferrer).
  * - Tool actions go through tools/call; the host enforces tool visibility.
  * - Theme tokens are re-validated here with the same anchored patterns as the
@@ -593,7 +593,7 @@
   function isHttpUrl(value) {
     try {
       var url = new URL(str(value));
-      return url.protocol === "http:" || url.protocol === "https:";
+      return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password;
     } catch (error) {
       return false;
     }
@@ -624,7 +624,7 @@
         });
     } else if (kind === "link") {
       if (!isHttpUrl(action.href)) {
-        setStatus("Only http and https links can be opened.", "error");
+        setStatus("Only http and https links without credentials can be opened.", "error");
         return;
       }
       job = bridge.openLink(str(action.href)).then(function () {

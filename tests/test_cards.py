@@ -334,6 +334,8 @@ def test_cards_js_uses_dom_apis_only() -> None:
     assert "textContent" in source
     assert "createElement" in source
     assert 'url.protocol !== "http:" && url.protocol !== "https:"' in source
+    # Link actions and media both refuse URLs with embedded credentials.
+    assert '(url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password' in source
     assert ".openLink(" in source
     assert ".callServerTool(" in source
     assert ".sendMessage(" in source
